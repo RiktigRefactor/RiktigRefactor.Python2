@@ -8,6 +8,7 @@ Codes are stable; messages may change.
 | `closure-captures-variable` | An inner function or generator expression shares a variable that may be assigned at another time. |
 | `constant-expression` | The selection is a constant, or for Extract Variable part of one, which CPython shares and may compute with the code around it. |
 | `continue-in-selection` | The selection contains `continue`. |
+| `declaration-escapes` | Only the selection assigns a variable that the rest of the function uses, and the call would not assign it, so the rest would read a global variable. |
 | `deletes-variable` | The selection deletes a variable. |
 | `docstring-in-selection` | The first selected statement is a string. |
 | `dynamic-access-possible` | The file can reach global variables by a computed name, for example with `globals()` or `sys.modules`. |
@@ -38,7 +39,7 @@ Codes are stable; messages may change.
 | `possibly-unbound-variable` | A variable that the new function needs might not be assigned yet. |
 | `private-name-in-class` | The selection has a `__x` name, which has another name outside the class. |
 | `python27-not-usable` | CPython 2.7.18 was not found or did not run. |
-| `return-in-selection` | The selection contains `return`. |
+| `return-in-selection` | The selection contains `return`, and is not the end of the function's body. |
 | `selection-at-module-level` | The selection is not in a function. |
 | `selection-in-class-body` | The selection is directly in a class body. |
 | `selection-pattern-mismatch` | The pattern does not describe the selected text. |

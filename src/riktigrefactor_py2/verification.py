@@ -27,6 +27,7 @@ def verify_statements(
     name: str,
     parameters: list[str],
     results: list[str],
+    call_statement: str,
     python27: Python27,
 ) -> None:
     tree = _parsed(result, python27)
@@ -41,7 +42,7 @@ def verify_statements(
         _check_result_list(use["targets"][0], results, "Store")
         body = body[:-1]
     else:
-        _require(use.kind == "Expr", "the call is missing.")
+        _require(use.kind == call_statement and use["value"] is not None, "the call is missing.")
     _require(is_same_code(body, statements), "the selected code changed.")
     _check_call_of_name(use["value"], name)
     _check_call(use["value"], function, parameters)
@@ -55,6 +56,7 @@ def verify_method(
     name: str,
     parameters: list[str],
     results: list[str],
+    call_statement: str,
     python27: Python27,
 ) -> None:
     [report] = python27.reports_on([result])
@@ -79,7 +81,7 @@ def verify_method(
         _check_result_list(replacement["targets"][0], results, "Store")
         body, call = body[:-1], replacement["value"]
     else:
-        _require(replacement.kind == "Expr", "the call is missing.")
+        _require(replacement.kind == call_statement and replacement["value"] is not None, "the call is missing.")
         call = replacement["value"]
     _require(is_same_code(body, selected), "the selected code changed.")
     _check_call_of_name(call, name)

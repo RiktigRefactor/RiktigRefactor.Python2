@@ -24,7 +24,10 @@ ALLOWED_STATEMENTS = {
     "If", "For", "While", "With", "TryExcept", "TryFinally", "ExceptHandler", "Import", "ImportFrom", "alias",
 }  # fmt: skip
 SYNTAX_WITH_ITS_OWN_CODE = {
-    "Return": ("return-in-selection", "`return` would leave only the new function."),
+    "Return": (
+        "return-in-selection",
+        "The selection is not the end of its function, and `return` would leave only the new function.",
+    ),
     "Yield": ("yield-in-selection", "`yield` would make the new function a generator."),
     "Break": ("break-in-selection", "`break` may belong to a loop outside the new function."),
     "Continue": ("continue-in-selection", "`continue` may belong to a loop outside the new function."),

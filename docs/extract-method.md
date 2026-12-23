@@ -18,6 +18,7 @@ def invoice(subtotal, rate):
 - What is passed and returned, and what the selection may hold, is the same as for [Extract Non-capturing Lambda / IIFE](extract-iife.md).
 - The function is always a function of the module, also for code in a method; `self` is passed like any other variable.
   So no subclass, metaclass, or `__getattr__` can see it.
+- Statements with a `return` at the end of the function's body become `return compute_tax(...)`.
 - It goes before the module's statement around the selection, and before the comments directly above that statement.
   A decorator, a metaclass, or a class body can call the code while that statement still runs.
 

@@ -15,6 +15,8 @@ The answers of this repo to the specification's [hazard list](https://github.com
   The parameters have the names of the variables they copy, and `_extractedN` is a name that the file does not have (`_unused_function_name`).
   `verification.py` parses the result with CPython 2.7 and compares how every name is looked up (`_check_names`), and that the new function captures nothing.
   Cases: `extract-iife/statements/name-already-in-use`, `extract-iife/expression/private-name-mangling`.
+  `_refuse_moved_declaration` refuses when only the selection makes a name a local variable and the call would not assign it, because the rest of the function would read a global.
+  Case: `extract-iife/refusals/selection-holds-the-only-assignment-of-a-variable`.
 - Method: **Refused.**
   `refuse_unusable_name` and `refuse_name_used_in_workspace` refuse a name that the file or another file of the workspace spells, a builtin, and a keyword.
   Cases: `extract-method/refusals/name-is-a-global`, `name-is-a-builtin`, `name-is-a-keyword`, `name-is-a-local-around-the-call`, `another-file-imports-the-name-if-it-exists`.
@@ -79,6 +81,8 @@ The answers of this repo to the specification's [hazard list](https://github.com
 
 - IIFE: **Preserved.**
   The call is where the selection was, and its arguments are local variables that are certainly assigned (`names_assigned_before`), so reading them does nothing.
+  A `return` is allowed only in statements that end the function's body, so nothing that it skipped before runs now.
+  Cases: `extract-iife/statements/return-on-every-path-at-the-end-of-the-function`, `return-on-some-paths-at-the-end-of-the-function`, `return-from-a-try-statement`; `extract-iife/refusals/return`, `return-at-the-end-of-a-loop-body`; `extract-method/statements/return-at-the-end-of-a-method`.
   `refuse_changed_truth_tests` refuses where an operand would be tested for truth twice.
   Cases: `extract-iife/refusals/condition-tested-twice`, `operand-of-or-tested-twice`, `part-of-a-chained-comparison`, `unassigned-on-one-path`; `extract-iife/expression/operand-of-short-circuit-in-condition`.
 - Variable: **Refused.**
@@ -114,6 +118,8 @@ The answers of this repo to the specification's [hazard list](https://github.com
   A parameter is a copy of the variable, which holds a reference to the same object.
   The copy shows only when the variable is assigned while both exist: `_refuse_if_value_can_change` and `_variables_of_inner_functions` refuse a variable that an inner function or generator expression shares and that is assigned at another time.
   Every variable that the selection assigns and later code reads is returned (`flow_of_statements`).
+  After a `return` nothing is assigned back, and only an inner function could still read the variable, which is refused in the same way.
+  Cases: `extract-iife/refusals/closure-reads-a-variable-assigned-before-return`, `extract-method/refusals/closure-reads-a-variable-assigned-before-return`.
   Cases: `extract-iife/refusals/closure-sees-a-later-assignment`, `closure-made-in-a-loop`, `generator-expression-sees-a-later-assignment`, `outside-closure-reads-the-written-variable`, `outer-generator-changes-a-variable-meanwhile`, `variables-of-a-loop-shared-by-closures`, `list-comprehension-leaks-its-variable`; `extract-iife/statements/conditional-write-passes-the-old-value`, `write-in-one-branch-is-passed`.
 - Variable: **Preserved.** The variable holds the same object that the expression gave, and nothing else can assign it.
   Case: `extract-variable/expression/lambda-sees-a-later-assignment`.
@@ -160,6 +166,7 @@ The answers of this repo to the specification's [hazard list](https://github.com
 ### H-16: Suspension and concurrency
 
 - IIFE: **Refused.** `refuse_unsupported_syntax` refuses `yield` in the selection, so the code is never suspended inside the new function.
+  Beside a `return` in a generator, the call is the last statement: `extract-iife/statements/return-in-a-generator`, `extract-method/statements/return-in-a-generator`, `extract-iife/refusals/yield-and-return-at-the-end-of-the-function`.
   Cases: `extract-iife/refusals/yield`, `yield-expression`; `extract-iife/expression/generator-function`, `extract-method/statements/beside-a-generator-that-does-not-call-it`.
 - Variable: **Preserved.** The value is computed before the statement in both programs, and a `yield` before the selection is not stable (H-7).
   Cases: `extract-variable/statement/yield`, `extract-variable/refusals/yield`.

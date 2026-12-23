@@ -20,6 +20,9 @@ a, b = _extracted1(a)
   Globals and builtins are not passed.
 - The function returns every variable that is certainly assigned when the selection ends.
 - A variable that may keep its old value is passed too.
+- Statements with a `return` must be the last of the function's body, outside every other statement.
+  Then nothing is assigned back, and the call is `return _extracted1(...)`.
+  In a generator, where Python 2.7 does not allow a value after `return`, the call is a statement of its own.
 
 ## Why behavior is preserved
 
@@ -27,6 +30,10 @@ a, b = _extracted1(a)
 1. The arguments are the same objects, and no other code can assign the variables while the function runs.
 1. Later code finds every value it can read, because the function returned it.
    Where an exception could skip that, the tool refuses.
+1. When the selection has a `return`, no code of the function runs after it, so every path through it ends the function:
+   with a value, with `None` at the end of the body, or with an exception.
+   The new function gives the same, and `return` passes it on; a generator ends after its last statement anyway.
+   A function or generator expression made earlier could still read a variable that the selection assigns; the tool refuses that.
 1. The selection holds only syntax on an [allow-list](../src/riktigrefactor_py2/function_body_syntax.py).
 1. CPython 2.7 parses the result, and the tool checks that only the new function and its call were added,
    that every name is looked up as before, and that the new function captures nothing.

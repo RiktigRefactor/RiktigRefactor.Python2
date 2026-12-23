@@ -48,7 +48,7 @@ def extract_method(
     lines = [f"def {call}:", *_body(selection, flow), "", ""]
     place = file.line_starts[line - 1]
     edits = [file.edit(place, place, line_break.join(lines)), _edit_of_selection(selection, flow, call)]
-    verify_method(file, selected, file.with_edits(edits), new_name, flow.parameters, flow.results, python27)
+    verify_method(file, selected, file.with_edits(edits), new_name, flow.parameters, flow.results, flow.call_statement, python27)
     return edits
 
 
@@ -57,8 +57,7 @@ def _edit_of_selection(selection: SelectedExpression | SelectedStatements, flow:
     if isinstance(selection, SelectedExpression):
         before = file.text[selection.start - 1 : selection.start]
         return file.edit(selection.start, selection.end, f" {call}" if re.match(r"\w", before) else call)
-    assignment = f"{', '.join(flow.results)} = " if flow.results else ""
-    return file.edit(selection.start, end_of_line(file, file.line_of(selection.end)), assignment + call)
+    return file.edit(selection.start, end_of_line(file, file.line_of(selection.end)), flow.statement_with(call))
 
 
 def _body(selection: SelectedExpression | SelectedStatements, flow: Flow) -> list[str]:

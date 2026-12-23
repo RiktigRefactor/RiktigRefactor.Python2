@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Literal
 
 from riktigrefactor_py2.assignment import AssignmentStates, names_assigned_before, names_read_after
 from riktigrefactor_py2.function_body_syntax import (
@@ -31,6 +32,13 @@ class Flow:
 
     parameters: list[str]
     results: list[str]
+    call_statement: Literal["Assign", "Expr", "Return"]
+    """What the call of the function becomes, when the selection is statements."""
+
+    def statement_with(self, call: str) -> str:
+        if self.call_statement == "Assign":
+            return f"{', '.join(self.results)} = {call}"
+        return f"return {call}" if self.call_statement == "Return" else call
 
 
 def extract_iife(file: SourceFile, start: Position, end: Position, workspace: Workspace, python27: Python27) -> list[TextEdit]:
@@ -69,17 +77,14 @@ def _extract_statements(selection: SelectedStatements, variables: Variables, pyt
     call = f"{name}({', '.join(flow.parameters)})"
     lines = [f"{indentation}def {call}:", _indented_lines(file, first_line, last_line, unit)]
     if flow.results:
-        results = ", ".join(flow.results)
-        lines += [f"{indentation}{unit}return {results}", f"{indentation}{results} = {call}"]
-    else:
-        lines.append(f"{indentation}{call}")
+        lines.append(f"{indentation}{unit}return {', '.join(flow.results)}")
+    lines.append(indentation + flow.statement_with(call))
     new_text = line_break.join(lines)
 
     start = file.line_starts[first_line - 1]
     end = end_of_line(file, last_line)
-    verify_statements(
-        file, selection.statements, file.with_replacement(start, end, new_text), name, flow.parameters, flow.results, python27
-    )
+    result = file.with_replacement(start, end, new_text)
+    verify_statements(file, selection.statements, result, name, flow.parameters, flow.results, flow.call_statement, python27)
     return [file.edit(start, end, new_text)]
 
 
@@ -98,7 +103,7 @@ def flow_of_expression(selection: SelectedExpression, variables: Variables) -> F
         parameters.setdefault(use.variable, use.node["id"])
     refuse_constant(file, expression)
     refuse_changed_truth_tests(file, expression)
-    return _checked_flow(file, expression, Flow(list(parameters.values()), []))
+    return _checked_flow(file, expression, Flow(list(parameters.values()), [], "Expr"))
 
 
 def flow_of_statements(selection: SelectedStatements, variables: Variables) -> Flow:
@@ -113,7 +118,9 @@ def flow_of_statements(selection: SelectedStatements, variables: Variables) -> F
             "The first selected statement is a string, which would become a docstring or stop being one.",
             file.start_of(statements[0]),
         )
-    refuse_unsupported_syntax(file, statements)
+    ends_the_function = statements[-1] is function["body"][-1]
+    refuse_unsupported_syntax(file, statements, also_allowed=frozenset({"Return"} if ends_the_function else ()))
+    returns = any(node.kind == "Return" for statement in statements for node in statement.walk())
     refuse_unsafe_function_around(file, statements[0], variables)
     _refuse_visible_exception_state(file, statements, function)
 
@@ -130,7 +137,7 @@ def flow_of_statements(selection: SelectedStatements, variables: Variables) -> F
     assigned_before = names_assigned_before(statements[0], function)
     states = AssignmentStates({})
     assigned_after = states.after_block(statements, frozenset())
-    never_completes = assigned_after is None
+    nothing_runs_after = assigned_after is None or returns
     parameters: dict[str, str] = {}
     results: dict[str, str] = {}
     for use in uses:
@@ -139,7 +146,7 @@ def flow_of_statements(selection: SelectedStatements, variables: Variables) -> F
             continue
         if use.owner is function and use.variable in bound_here:
             reads_old_value = use.reads and use.variable not in states.at(use.node, function)
-            may_keep_old_value = use.variable in read_later and not never_completes and use.variable not in assigned_after
+            may_keep_old_value = use.variable in read_later and not nothing_runs_after and use.variable not in assigned_after
             if reads_old_value or may_keep_old_value:
                 if use.variable not in assigned_before:
                     raise _possibly_unbound(file, use)
@@ -151,11 +158,34 @@ def flow_of_statements(selection: SelectedStatements, variables: Variables) -> F
             if use.owner is function and use.variable not in assigned_before:
                 raise _possibly_unbound(file, use)
             parameters.setdefault(use.variable, spelling)
-    if never_completes:
+    if nothing_runs_after:
         results = {}
     else:
         results = {name: spelling for name, spelling in results.items() if name in assigned_after | parameters.keys()}
-    return _checked_flow(file, statements[0], Flow(list(parameters.values()), list(results.values())))
+    _refuse_moved_declaration(file, bound_here - results.keys(), function, statements, variables)
+    call_statement: Literal["Assign", "Expr", "Return"] = "Assign" if results else "Expr"
+    if returns and not _is_generator(function):
+        call_statement = "Return"
+    return _checked_flow(file, statements[0], Flow(list(parameters.values()), list(results.values()), call_statement))
+
+
+def _is_generator(function: Node) -> bool:
+    """`return` with a value is a syntax error in a generator of Python 2."""
+    return any(node.kind == "Yield" and scope_of(node) is function for node in function.walk())
+
+
+def _refuse_moved_declaration(
+    file: SourceFile, not_assigned: set[str], function: Node, statements: list[Node], variables: Variables
+) -> None:
+    """A variable is local because the function binds it; without that, the other uses would mean a global."""
+    for variable in sorted(not_assigned):
+        outside = [use for use in variables.uses_of(function, variable) if not use.node.is_inside(statements)]
+        if outside and not any(use.binds for use in outside):
+            raise RefusalError(
+                "declaration-escapes",
+                f"Only the selection assigns `{variable}`; without that, its other uses would mean a global variable.",
+                file.start_of(outside[0].node),
+            )
 
 
 def function_around(file: SourceFile, node: Node) -> Node:
