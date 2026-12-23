@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import codecs
 import json
+import sys
 from pathlib import Path
 
 import pytest
@@ -18,7 +19,7 @@ ORDER = "def total(price, qty):\n    return price * qty\n"
 def order(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.chdir(tmp_path)
     path = tmp_path / "order.py"
-    path.write_text(ORDER)
+    path.write_text(ORDER, newline="\n")  # the same bytes on every platform
     return path
 
 
@@ -168,7 +169,7 @@ def test_file_outside_the_workspace_is_refused(order: Path) -> None:
 def test_python_3_is_not_accepted_as_the_interpreter(
     order: Path, capsys: pytest.CaptureFixture, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv(interpreter.ENVIRONMENT_VARIABLE, "python3")
+    monkeypatch.setenv(interpreter.ENVIRONMENT_VARIABLE, sys.executable)
     assert extract("--range", "2:12-2:23", "--json") == 2
     assert json.loads(capsys.readouterr().out)["reasons"][0]["code"] == "python27-not-usable"
 

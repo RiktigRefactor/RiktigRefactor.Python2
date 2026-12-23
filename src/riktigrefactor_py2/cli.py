@@ -30,6 +30,9 @@ CODES_OF_ERRORS = {
 
 def main(arguments: Sequence[str] | None = None) -> int:
     options = _parser().parse_args(arguments)
+    for stream in (sys.stdout, sys.stderr):
+        # On Windows, a pipe would get the locale's encoding and other line breaks than the file has.
+        stream.reconfigure(encoding="utf-8", newline="\n")
     root = Path(options.workspace).resolve()
     path = (root / options.file).resolve()
     name = path.relative_to(root).as_posix() if path.is_relative_to(root) else options.file
