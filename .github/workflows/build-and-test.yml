@@ -1,0 +1,27 @@
+name: Build and Test
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '41 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    # Not ubuntu-slim: building CPython 2.7 needs a C compiler.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      # build-and-test builds CPython 2.7.18 from source when .python27 is missing.
+      - uses: actions/cache@v6
+        with:
+          path: .python27
+          key: python27-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('get-python27') }}
+      - run: ./build-and-test

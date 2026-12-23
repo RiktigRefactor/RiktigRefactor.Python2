@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")"
+
+if [ -z "${RIKTIG_PYTHON2:-}" ]; then
+    RIKTIG_PYTHON2=$(./get-python27)
+fi
+export RIKTIG_PYTHON2
+
+if [ ! -x .venv/bin/python ]; then
+    python3 -m venv .venv
+fi
+.venv/bin/python -m pip install --quiet --disable-pip-version-check -r requirements-dev.txt
+
+.venv/bin/ruff check
+.venv/bin/ruff format --check
+.venv/bin/python -m pytest -n auto "$@"
