@@ -24,7 +24,7 @@ addopts = "-p no:cacheprovider"
 
 [tool.ruff]
 line-length = 130
-extend-exclude = ["*.md", ".claude", "tests/cases", "fuzz/futurize", "src/riktigrefactor_py2/python27", ".python27"]
+extend-exclude = ["*.md", ".claude", "tests/cases", "fuzz/futurize", "src/riktigrefactor_py2/python27"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]

@@ -1,0 +1,19 @@
+[tools]
+python = [
+  "3.13.18",
+  # CPython 2.7.18 is built from source. Compilers that default to C23 reject the source's own `bool`.
+  { version = "2.7.18", os = ["linux", "macos"], install_env = { CC = "cc -std=gnu11" } },
+]
+
+# There is no python-build for Windows, so take python.org's installer, which mise unpacks without running it.
+# The checksum is of the file whose signature by python.org's Windows release key was verified.
+[tools."http:python27"]
+version = "2.7.18"
+os = ["windows"]
+url = "https://www.python.org/ftp/python/2.7.18/python-2.7.18.amd64.msi"
+checksum = "sha256:b74a3afa1e0bf2a6fc566a7b70d15c9bfabba3756fb077797d16fffa27800c05"
+# Gives it the name that it has elsewhere.
+postinstall = 'copy "%MISE_TOOL_INSTALL_PATH%\python.exe" "%MISE_TOOL_INSTALL_PATH%\python2.7.exe"'
+
+[env]
+_.python.venv = { path = ".venv", create = true, uv_create_args = ["--seed"] }

@@ -16,12 +16,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
         with:
-          python-version: '3.13'
-      # build-and-test builds CPython 2.7.18 from source when .python27 is missing.
+          version: 2026.12.15
+          # The action would install with --locked, and mise.lock has no URL for a Python that is built from source.
+          # build-and-test installs the tools instead.
+          install: false
+          env: false
+          cache: false
+      # Saves building CPython 2.7 each time.
       - uses: actions/cache@v6
         with:
-          path: .python27
-          key: python27-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('get-python27') }}
+          path: ~/.local/share/mise/installs/python/2.7.18
+          key: python27-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.mise.toml') }}
       - run: ./build-and-test

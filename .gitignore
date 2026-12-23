@@ -1,7 +1,6 @@
 .ignore/
 
 .venv/
-.python27/
 .ruff_cache/
 __pycache__/
 *.py[cod]

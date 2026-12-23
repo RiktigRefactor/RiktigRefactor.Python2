@@ -3,16 +3,13 @@ set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
-if [ -z "${RIKTIG_PYTHON2:-}" ]; then
-    RIKTIG_PYTHON2=$(./get-python27)
+if ! command -v mise >/dev/null 2>&1; then
+    echo "[error] mise is needed, and is not on the PATH. Install it: https://mise.jdx.dev/" >&2
+    exit 127
 fi
-export RIKTIG_PYTHON2
 
-if [ ! -x .venv/bin/python ]; then
-    python3 -m venv .venv
-fi
-.venv/bin/python -m pip install --quiet --disable-pip-version-check -r requirements-dev.txt
-
-.venv/bin/ruff check
-.venv/bin/ruff format --check
-.venv/bin/python -m pytest -n auto "$@"
+mise --quiet install
+mise exec -- python -m pip install --quiet --disable-pip-version-check -r requirements-dev.txt
+mise exec -- ruff check
+mise exec -- ruff format --check
+mise exec -- python -m pytest -n auto "$@"

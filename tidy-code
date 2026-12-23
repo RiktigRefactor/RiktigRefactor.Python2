@@ -3,5 +3,5 @@ set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
-.venv/bin/ruff check --fix
-.venv/bin/ruff format
+mise exec -- ruff check --fix
+mise exec -- ruff format

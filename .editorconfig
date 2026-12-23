@@ -1,0 +1,7 @@
+root = true
+
+[{build-and-test,run,tidy-code}]
+end_of_line = lf
+
+[*.{cmd,bat}]
+end_of_line = crlf

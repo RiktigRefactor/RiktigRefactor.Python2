@@ -18,7 +18,7 @@ See [Safe Python 2 to 3 migration](docs/safe-2-to-3-migration.md) for how these 
 
 The tool runs on Python 3.10 or later, and needs CPython 2.7.18 to read your code.
 Give its path with `--python2`, or set `RIKTIG_PYTHON2`; otherwise the tool uses `python2.7` from the `PATH`.
-`./get-python27` builds one from the official source.
+`./run` uses the one that [mise](https://mise.jdx.dev/) installs for this repository.
 
 ```shell
 ./run extract-iife --workspace ~/shop --file order.py --range 12:5-14:20
@@ -35,4 +35,7 @@ Give its path with `--python2`, or set `RIKTIG_PYTHON2`; otherwise the tool uses
 
 ## Build and test
 
-`./build-and-test` runs everything; it needs Python 3.10 or later, git, make, and a C compiler.
+`./build-and-test` runs everything, on Linux.
+It needs [mise](https://mise.jdx.dev/) and git; run `mise trust` once, then `mise install` provides Python 3 and CPython 2.7.18.
+
+- On Linux, CPython 2.7.18 is built from source, which needs make, a C compiler, and the development headers of the libraries that Python uses.

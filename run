@@ -4,8 +4,11 @@ set -euo pipefail
 # Runs the command line from source, in the current directory.
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+python3="$(cd "$repo" && mise which python)"
 if [ -z "${RIKTIG_PYTHON2:-}" ]; then
-    RIKTIG_PYTHON2=$("$repo/get-python27")
+    RIKTIG_PYTHON2=$(cd "$repo" && mise which python2.7)
 fi
 export RIKTIG_PYTHON2
-PYTHONPATH="$repo/src" exec python3 -m riktigrefactor_py2 "$@"
+# Git Bash would rewrite arguments that look like Unix paths, such as a selection pattern.
+export MSYS2_ARG_CONV_EXCL='*'
+PYTHONPATH="$repo/src" exec "$python3" -m riktigrefactor_py2 "$@"
