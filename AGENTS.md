@@ -30,6 +30,7 @@ All in `src/riktigrefactor_py2/`:
 - Cases are in `tests/cases/`, in the [specification's format](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/test-case-format.md).
 - `RIKTIG_WRITE_EXPECTED=1 ./build-and-test` writes `expected/`; read it before you keep it.
 - Cite the [Python 2.7 Language Reference](https://docs.python.org/2.7/reference/) as `Python 2.7 §7.4 The try statement`.
+- After a change to the analysis, also run `fuzz/behavior.py`.
 
 ## Working rules
 
