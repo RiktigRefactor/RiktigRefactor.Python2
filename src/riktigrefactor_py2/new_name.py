@@ -50,8 +50,12 @@ class Workspace:
     edited_file: Path
 
 
+def is_identifier(name: str) -> bool:
+    return re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name) is not None and name not in KEYWORDS_OF_PYTHON_27.split()
+
+
 def refuse_unusable_name(file: SourceFile, name: str) -> None:
-    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name) or name in KEYWORDS_OF_PYTHON_27.split():
+    if not is_identifier(name):
         raise RefusalError("invalid-function-name", f"`{name}` is not a name that Python 2.7 allows.")
     if name.startswith("__") or PRIVATE_NAME_OF_A_CLASS.fullmatch(name):
         raise RefusalError("function-name-has-a-role", f"`{name}` is a special name, or a private name of a class.")
@@ -76,12 +80,12 @@ def refuse_name_used_in_workspace(name: str, workspace: Workspace, python27: Pyt
             if entry.name.partition(".")[0] == name:
                 raise _taken(f"The package may have a submodule `{name}`: {entry.name}.")
     path_of_name = re.compile(WORD_START + re.escape(module) + r"[.:]" + name + WORD_END)
-    for path in _files_of(workspace.root):
+    for path in files_of(workspace.root):
         if path == edited_file:
             continue
         data = path.read_bytes()
         text = data.decode("latin-1")
-        if _is_python(path, text):
+        if is_python(path, text):
             is_used = _mention(text, name) is not None and _mention(_code_of(data, text, python27), name) is not None
         else:
             is_used = path_of_name.search(text) is not None
@@ -111,7 +115,7 @@ def _code_of(data: bytes, text: str, python27: Python27) -> str:
     return text if "error" in report else _without_comments(SourceFile(data, report))
 
 
-def _files_of(root: Path) -> Iterator[Path]:
+def files_of(root: Path) -> Iterator[Path]:
     for directory, subdirectories, names in os.walk(root):
         subdirectories[:] = [name for name in subdirectories if not name.startswith(".") and name != "__pycache__"]
         for name in names:
@@ -120,5 +124,5 @@ def _files_of(root: Path) -> Iterator[Path]:
                 yield path
 
 
-def _is_python(path: Path, text: str) -> bool:
+def is_python(path: Path, text: str) -> bool:
     return path.suffix.lower() in PYTHON_SUFFIXES or (text.startswith("#!") and "python" in text.partition("\n")[0])

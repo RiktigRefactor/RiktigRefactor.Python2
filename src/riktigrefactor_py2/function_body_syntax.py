@@ -54,15 +54,17 @@ CONSTANT_SYNTAX = {
 }  # fmt: skip
 
 
+def is_constant(expression: Node) -> bool:
+    """Whether CPython 2.7 may compute the expression when it compiles, and share the object."""
+    return all(
+        node["id"] in {"None", "__debug__"} if node.kind == "Name" else node.kind in CONSTANT_SYNTAX | ALLOWED_OPERATORS
+        for node in expression.walk()
+    )
+
+
 def refuse_constant(file: SourceFile, expression: Node) -> None:
-    """CPython 2.7 computes such an expression when it compiles, maybe with the code around it, and shares the object."""
-
-    def is_constant(node: Node) -> bool:
-        if node.kind == "Name":
-            return node["id"] in {"None", "__debug__"}
-        return node.kind in CONSTANT_SYNTAX | ALLOWED_OPERATORS
-
-    if all(map(is_constant, expression.walk())):
+    """CPython 2.7 may compute a constant with the code around it."""
+    if is_constant(expression):
         raise RefusalError("constant-expression", "The selection is a constant.", file.start_of(expression))
 
 

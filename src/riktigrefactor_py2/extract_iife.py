@@ -84,7 +84,7 @@ def _extract_statements(selection: SelectedStatements, variables: Variables, pyt
 def flow_of_expression(selection: SelectedExpression, variables: Variables) -> Flow:
     """Refuses unless the expression can run in a function that gets the variables it reads as arguments."""
     file, expression = selection.file, selection.expression
-    function = _function_around(file, expression)
+    function = function_around(file, expression)
     refuse_unsupported_syntax(file, [expression])
     refuse_unsafe_function_around(file, expression, variables)
     assigned = names_assigned_before(expression, function)
@@ -102,7 +102,7 @@ def flow_of_expression(selection: SelectedExpression, variables: Variables) -> F
 def flow_of_statements(selection: SelectedStatements, variables: Variables) -> Flow:
     """Refuses unless the statements can run in a function that gets the variables it reads and returns those it assigns."""
     file, statements = selection.file, selection.statements
-    function = _function_around(file, statements[0])
+    function = function_around(file, statements[0])
     if function.kind != "FunctionDef":
         raise RefusalError("invalid-selection", "Statements must be in a function.", file.start_of(statements[0]))
     if statements[0].kind == "Expr" and statements[0]["value"].kind == "Str":
@@ -156,7 +156,7 @@ def flow_of_statements(selection: SelectedStatements, variables: Variables) -> F
     return _checked_flow(file, statements[0], Flow(list(parameters.values()), list(results.values())))
 
 
-def _function_around(file: SourceFile, node: Node) -> Node:
+def function_around(file: SourceFile, node: Node) -> Node:
     scope = scope_of(node)
     if scope.kind == "Module":
         raise RefusalError(
