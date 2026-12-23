@@ -15,11 +15,14 @@ import re
 import subprocess
 import tempfile
 from collections import Counter
+from collections.abc import Callable
 from concurrent.futures import ProcessPoolExecutor
+from itertools import repeat
 from pathlib import Path
 
 from riktigrefactor_py2.extract_iife import extract_iife
 from riktigrefactor_py2.extract_method import extract_method
+from riktigrefactor_py2.extract_variable import extract_variable
 from riktigrefactor_py2.function_body_syntax import ALLOWED_STATEMENTS
 from riktigrefactor_py2.interpreter import Python27
 from riktigrefactor_py2.new_name import Workspace
@@ -51,6 +54,18 @@ def call_at_once(function):
 KEPT = []
 def keep(function):
     KEPT.append(function)
+def bump():
+    global G
+    G = LOG.append("bump") or G + 1
+    return G
+def h(value):
+    return t("h", value)
+def swap():
+    global h
+    h = lambda value: t("swapped", value)
+class Output(object):
+    def write(self, text): LOG.append(text)
+OUT = Output()
 def run_kept():
     for function in KEPT[-4:]:
         try: t("kept", function())
@@ -130,6 +145,8 @@ class ProgramWriter:
             f"({x} if {y} else {v})", f"(N(1) + {x})", f"(N(2) < {x} < {y})", f"boom({x})", "seen()", f"call(lambda: {x})",
             f"call(lambda {v}: {x}, {y})", f"[t({v}, {w}) for {v} in (1, 2)]", f"list(t({w}, {v}) for {v} in (1, {x}))",
             f"{{{v}: {w} for {v} in (1, 2)}}", f"({x}, {y})[0]", f"`{x}`", "self.m0", f"len({{t({w}) for {v} in (1, 2)}})",
+            f"{{{x}: {y}, {v}: {w}}}", f"{{1: {x}, 2: {y}}}", "bump()", f"h({x})", "swap()", f"t(*({x}, {y}))",
+            f"dict(a={x}, *({v},)[:0], **{{'b': {y}}})", f"(lambda {v}={x}: {v})", f"({x}, {y})[{v}:{w}]",
         )  # fmt: skip
 
     def block(self, indentation: int, depth: int, *, in_loop: bool) -> list[str]:
@@ -142,6 +159,7 @@ class ProgramWriter:
             f"{v} = {x}", f"{v} = {x}", f"{v} += N(1)", f"{v}, {w} = {x}, {y}", f"{v} = {w} = {x}", f"t({x})",
             f"keep(lambda: {w})", f"keep(lambda: t({w}, {v}))", f"keep((t({w}) for {v} in (1, 2)).next)", "run_kept()",
             f"t({v}, {w})", f"{v} = boom({w})", "import os as " + v, "seen()", "'text'",
+            f"print >>OUT, {x}, {y}", f"{v} += {x}", f"{v} = {x}, {y}",
         ]  # fmt: skip
         if self.random.random() < 0.05:
             leave = self.choose(f"del {v}", "raise", f"raise ValueError({v})", f"return {v}", f"assert {v}")
@@ -168,7 +186,7 @@ class ProgramWriter:
         if kind == 5:
             return [f"{tab}try:", *block(), f"{tab}finally:", *block()]
         if kind == 6:
-            return [f"{tab}with Manager({self.choose('0', '1')}) as {v}:", *block()]
+            return [f"{tab}with Manager({self.choose('0', '1', f't({v})')}) as {v}:", *block()]
         return [f"{tab}def {v}({w}=1):", *block(False), f"{tab}keep({v})"]
 
 
@@ -180,7 +198,9 @@ def places(file: SourceFile, chosen: random.Random, count: int) -> list[tuple[in
         for block in node.fields.values():
             if isinstance(block, list) and block and all(isinstance(item, Node) for item in block):
                 runs += _runs_of_lines(file, block, first_line)
-    tokens = [token for token in file.tokens if token.kind in {"NAME", "OP"} and file.line_of(token.start) >= first_line]
+    tokens = [
+        token for token in file.tokens if token.kind in {"NAME", "NUMBER", "OP"} and file.line_of(token.start) >= first_line
+    ]
     expressions = []
     for index, token in enumerate(tokens):
         end = _end_of_brackets(file, tokens, index)
@@ -188,7 +208,7 @@ def places(file: SourceFile, chosen: random.Random, count: int) -> list[tuple[in
             expressions.append((token.start, end))
             if tokens[index - 1].kind == "NAME" and tokens[index - 1].end == token.start:
                 expressions.append((tokens[index - 1].start, end))
-        elif token.kind == "NAME" and token.end - token.start < 4:
+        elif token.kind == "NUMBER" or (token.kind == "NAME" and token.end - token.start < 4):
             expressions.append((token.start, token.end))
     return chosen.choices(runs, k=count) + chosen.choices(expressions, k=count)
 
@@ -216,12 +236,19 @@ def _end_of_brackets(file: SourceFile, tokens: list[Token], index: int) -> int |
     return None
 
 
-def extract_method_in_empty_workspace(file: SourceFile, start: Position, end: Position, python27: Python27) -> list[TextEdit]:
-    with tempfile.TemporaryDirectory() as directory:
-        return extract_method(file, start, end, "moved", Workspace(Path(directory), Path(directory, "program.py")), python27)
+def in_empty_workspace(refactor: Callable[..., list[TextEdit]]) -> Callable[..., list[TextEdit]]:
+    def refactor_program(file: SourceFile, start: Position, end: Position, python27: Python27) -> list[TextEdit]:
+        with tempfile.TemporaryDirectory() as directory:
+            return refactor(file, start, end, "moved", Workspace(Path(directory), Path(directory, "program.py")), python27)
+
+    return refactor_program
 
 
-REFACTORINGS = {"extract-iife": extract_iife, "extract-method": extract_method_in_empty_workspace}
+REFACTORINGS = {
+    "extract-iife": extract_iife,
+    "extract-method": in_empty_workspace(extract_method),
+    "extract-variable": in_empty_workspace(extract_variable),
+}
 
 
 def random_program(seed: int, python27: Python27) -> SourceFile:
@@ -234,15 +261,15 @@ def random_program(seed: int, python27: Python27) -> SourceFile:
             continue
 
 
-def check_program(seed: int, attempts: int) -> tuple[Counter, list[str]]:
+def check_program(seed: int, attempts: int, refactorings: list[str]) -> tuple[Counter, list[str]]:
     python27 = Python27()
     counts: Counter = Counter()
     file = random_program(seed, python27)
     results = []
     for start, end in places(file, random.Random(seed), attempts):
-        for refactoring, refactor in REFACTORINGS.items():
+        for refactoring in refactorings:
             try:
-                edits = refactor(file, file.position_of(start), file.position_of(end), python27)
+                edits = REFACTORINGS[refactoring](file, file.position_of(start), file.position_of(end), python27)
             except RefusalError as refusal:
                 counts[f"{refactoring}: {refusal.code}"] += 1
                 if refusal.code == "internal-verification-failed":
@@ -265,12 +292,15 @@ def main() -> int:
     parser.add_argument("--programs", type=int, default=100)
     parser.add_argument("--attempts", type=int, default=20, help="places per program")
     parser.add_argument("--seed", type=int, default=0, help="the seed of the first program")
+    parser.add_argument("--refactoring", choices=REFACTORINGS, action="append", help="only this one; can be repeated")
     options = parser.parse_args()
     totals: Counter = Counter()
     failures: list[str] = []
     seeds = range(options.seed, options.seed + options.programs)
     with ProcessPoolExecutor() as pool:
-        for counts, changed in pool.map(check_program, seeds, [options.attempts] * len(seeds)):
+        for counts, changed in pool.map(
+            check_program, seeds, repeat(options.attempts), repeat(options.refactoring or [*REFACTORINGS])
+        ):
             totals += counts
             failures += changed
     print("\n".join(failures))
