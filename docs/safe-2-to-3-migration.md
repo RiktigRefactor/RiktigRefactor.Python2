@@ -78,7 +78,8 @@ Limits:
 
 - Globals the logic reads stay globals, so tests must set them up.
   Alternatively, treat them like I/O and use Extract IIFE to bring them in as well.
-- A selection that `return`, `break`, `continue` or `yield` would leave needs different treatment first (TBD).
+- A selection that `return`, `break`, `continue` or `yield` would leave is refused.
+  For control flow like this, first move the dependencies out of the way, then extract the rest of the method, as in the steps above.
 
 ## Hazards
 
