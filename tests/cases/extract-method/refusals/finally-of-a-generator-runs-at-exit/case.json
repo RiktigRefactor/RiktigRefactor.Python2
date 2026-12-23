@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "_moved"
+  },
+  "spec": [
+    "Python 2.7 §5.2.10 Yield expressions"
+  ],
+  "refuse": "may-run-at-interpreter-exit",
+  "naiveShouldFail": true
+}

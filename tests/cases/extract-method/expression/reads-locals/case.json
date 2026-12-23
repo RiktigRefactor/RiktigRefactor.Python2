@@ -1,0 +1,8 @@
+{
+  "options": {
+    "newName": "compute_tax"
+  },
+  "spec": [
+    "Python 2.7 §7.6 Function definitions"
+  ]
+}

@@ -128,3 +128,65 @@ def test_python_3_is_not_accepted_as_the_interpreter(
     monkeypatch.setenv(interpreter.ENVIRONMENT_VARIABLE, "python3")
     assert extract("--range", "2:12-2:23", "--json") == 2
     assert json.loads(capsys.readouterr().out)["reasons"][0]["code"] == "python27-not-usable"
+
+
+def extract_method(*options: str) -> int:
+    return main(["extract-method", "--file", "order.py", "--range", "2:12-2:23", *options])
+
+
+def test_extract_method_previews_a_diff(order: Path, capsys: pytest.CaptureFixture) -> None:
+    """
+    --- a/order.py
+    +++ b/order.py
+    @@ -1,2 +1,5 @@
+    +def multiplied(price, qty):
+    +    return price * qty
+    +
+     def total(price, qty):
+    -    return price * qty
+    +    return multiplied(price, qty)
+    """
+    assert extract_method("--new-name", "multiplied") == 0
+    verify(capsys.readouterr().out, options=Options().inline())
+
+
+def test_extract_method_lists_both_edits(order: Path, capsys: pytest.CaptureFixture) -> None:
+    assert extract_method("--new-name", "multiplied", "--json") == 0
+    edits = json.loads(capsys.readouterr().out)["edits"]
+    assert [edit["start"]["line"] for edit in edits] == [1, 2]
+
+
+@pytest.mark.parametrize(
+    ("other_file", "content", "is_taken"),
+    [
+        ("shop.py", "import order\norder.multiplied\n", True),
+        ("shop.py", "print('an old\\nmultiplied')\n", True),
+        ("python3.py", "print(f'{multiplied}')\n", True),
+        ("shop.py", "# not multiplied\n", False),
+        ("run-shop", "#!/usr/bin/python\nmultiplied\n", True),
+        ("setup.cfg", "main = order:multiplied\n", True),
+        ("README.md", "The price is multiplied.\n", False),
+        (".venv/shop.py", "multiplied\n", False),
+    ],
+)
+def test_name_in_another_file(order: Path, capsys: pytest.CaptureFixture, other_file: str, content: str, is_taken: bool) -> None:
+    path = order.parent / other_file
+    path.parent.mkdir(exist_ok=True)
+    path.write_text(content)
+    extract_method("--new-name", "multiplied", "--json")
+    result = json.loads(capsys.readouterr().out)
+    assert [reason["code"] for reason in result.get("reasons", [])] == (["function-name-taken"] if is_taken else [])
+
+
+@pytest.mark.parametrize("name", ["2x", "a b", "with", "", "caf\u00e9"])
+def test_invalid_function_name(order: Path, capsys: pytest.CaptureFixture, name: str) -> None:
+    assert extract_method("--new-name", name, "--json") == 1
+    assert json.loads(capsys.readouterr().out)["reasons"][0]["code"] == "invalid-function-name"
+
+
+@pytest.mark.parametrize(
+    "name", ["__len__", "__x", "_Order__x", "test_total", "_test", "setUpModule", "tearDown", "pytest_configure"]
+)
+def test_function_name_with_a_role(order: Path, capsys: pytest.CaptureFixture, name: str) -> None:
+    assert extract_method("--new-name", name, "--json") == 1
+    assert json.loads(capsys.readouterr().out)["reasons"][0]["code"] == "function-name-has-a-role"

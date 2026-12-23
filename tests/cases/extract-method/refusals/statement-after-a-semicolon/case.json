@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "moved"
+  },
+  "spec": [
+    "Python 2.7 §6 Simple statements"
+  ],
+  "refuse": "no-place-for-function"
+}

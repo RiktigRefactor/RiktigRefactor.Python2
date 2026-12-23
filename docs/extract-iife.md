@@ -50,3 +50,4 @@ These are the [limitations of the specification](https://github.com/RiktigRefact
 - Line numbers, tracebacks, and stack depth change.
 - Code that finds `eval` or `locals` by a computed name, or in another file, is not noticed.
 - Only the edited file is read.
+- `warnings.warn` with a `stacklevel` counts one more function.

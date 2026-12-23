@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "moved"
+  },
+  "spec": [
+    "Python 2.7 §7.6 Function definitions"
+  ],
+  "refuse": "dynamic-access-possible",
+  "naiveShouldFail": true
+}

@@ -9,6 +9,7 @@ Use [RiktigRefactor.Python](https://github.com/RiktigRefactor/RiktigRefactor.Pyt
 | Refactoring | Status |
 |---|---|
 | [Extract Non-capturing Lambda / IIFE](docs/extract-iife.md) | In development |
+| [Extract Method](docs/extract-method.md) | In development |
 
 ## Use
 
@@ -19,6 +20,7 @@ Give its path with `--python2`, or set `RIKTIG_PYTHON2`; otherwise the tool uses
 ```shell
 ./run extract-iife --workspace ~/shop --file order.py --range 12:5-14:20
 ./run extract-iife --workspace ~/shop --file order.py --selection-pattern 'return (price \* qty)' --apply
+./run extract-method --workspace ~/shop --file order.py --range 12:5-14:20 --new-name add_tax
 ```
 
 - Lines and columns start at 1, and the end of a range is exclusive.

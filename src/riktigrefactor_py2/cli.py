@@ -11,8 +11,10 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from riktigrefactor_py2.extract_iife import extract_iife
+from riktigrefactor_py2.extract_method import extract_method
 from riktigrefactor_py2.interpreter import ENVIRONMENT_VARIABLE, Python27
 from riktigrefactor_py2.markers import without_markers
+from riktigrefactor_py2.new_name import Workspace
 from riktigrefactor_py2.protocol import Position, RefusalError, TextEdit
 from riktigrefactor_py2.selection_pattern import check_pattern, range_found_by_pattern
 from riktigrefactor_py2.source_file import SourceFile, parsed
@@ -62,15 +64,26 @@ def _refactor(options: argparse.Namespace, root: Path, path: Path) -> tuple[Sour
     start, end = selected
     if options.selection_pattern is not None:
         check_pattern(file, start, end, options.selection_pattern)
+    if options.refactoring == "extract-method":
+        return file, extract_method(file, start, end, options.new_name, Workspace(root, path), python27)
     return file, extract_iife(file, start, end, python27)
 
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="riktig-py2", description="Behavior-preserving refactorings for Python 2.7 code.")
-    commands = parser.add_subparsers(required=True, metavar="REFACTORING")
-    command = commands.add_parser(
-        "extract-iife", help="wrap an expression in a called lambda, or statements in a called nested function"
+    commands = parser.add_subparsers(dest="refactoring", required=True, metavar="REFACTORING")
+    _add_common_options(
+        commands.add_parser(
+            "extract-iife", help="wrap an expression in a called lambda, or statements in a called nested function"
+        )
     )
+    method = commands.add_parser("extract-method", help="move an expression or statements into a new function of the module")
+    method.add_argument("--new-name", required=True, metavar="NAME", help="the name of the new function")
+    _add_common_options(method)
+    return parser
+
+
+def _add_common_options(command: argparse.ArgumentParser) -> None:
     command.add_argument("--workspace", default=".", help="project root directory (default: the current directory)")
     command.add_argument("--file", required=True, help="the file to edit, relative to the workspace")
     command.add_argument("--range", type=_range, metavar="L:C-L:C", help="1-based lines and columns; the end is exclusive")
@@ -78,7 +91,6 @@ def _parser() -> argparse.ArgumentParser:
     command.add_argument("--python2", metavar="PATH", help=f"CPython 2.7.18 (default: {ENVIRONMENT_VARIABLE}, then python2.7)")
     command.add_argument("--apply", action="store_true", help="write the change instead of only showing it")
     command.add_argument("--json", action="store_true", help="print the result as JSON instead of a diff")
-    return parser
 
 
 def _range(text: str) -> tuple[Position, Position]:

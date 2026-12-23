@@ -1,0 +1,55 @@
+# Extract Method
+
+An expression or whole statements move into a new function of the module, and a call of it takes their place:
+
+```python
+def compute_tax(subtotal, rate):
+    return subtotal * rate
+
+def invoice(subtotal, rate):
+    tax = compute_tax(subtotal, rate)
+    return subtotal + tax
+```
+
+```shell
+./run extract-method --workspace ~/shop --file order.py --selection-pattern 'tax = (subtotal \* rate)' --new-name compute_tax
+```
+
+- What is passed and returned, and what the selection may hold, is the same as for [Extract Non-capturing Lambda / IIFE](extract-iife.md).
+- The function is always a function of the module, also for code in a method; `self` is passed like any other variable.
+  So no subclass, metaclass, or `__getattr__` can see it.
+- It goes before the module's statement around the selection, and before the comments directly above that statement.
+  A decorator, a metaclass, or a class body can call the code while that statement still runs.
+
+## The name
+
+The tool refuses rather than choose another name. The name must not be:
+
+- a keyword, a builtin, a name that starts with two underscores, or one like `_Order__price`;
+- one that unittest, nose, pytest, or IPython look up, such as `test_total` or `setUpModule`;
+- anywhere in the file outside comments, also as an attribute or a word in a string;
+- anywhere in another Python file of the workspace outside comments, or as `module.name` or `module:name` in a configuration or text file;
+- that of a file or directory in the package, when the function goes into an `__init__.py`.
+
+Directories whose name starts with a dot are not searched.
+
+## Why behavior is preserved
+
+1. The code behaves the same in a function that captures nothing, by the argument of [Extract Non-capturing Lambda / IIFE](extract-iife.md#why-behavior-is-preserved).
+1. The function has the same module globals, and names that mean something else outside a class (`__x`) are refused.
+1. The function exists before anything can call the code around the selection, and defining it only binds one new name.
+1. Nothing in the workspace spells that name, and a file that can reach its globals by a computed name is refused.
+1. The function still exists when the code runs.
+   When the interpreter exits, CPython 2.7 sets global variables to `None` before it deletes the last objects.
+   So the tool refuses in a file that uses `__del__` or a weak reference with a callback, and in code that a suspended generator could call.
+1. CPython 2.7 parses the result, and the tool checks that without the new function, and with the selection in place of the call, it is the original;
+   and that every name is looked up as before.
+
+## Limitations
+
+Besides the [limitations of Extract Non-capturing Lambda / IIFE](extract-iife.md#limitations):
+
+- Code in another file that lists the names of the module, or computes the name, can see the function.
+- Only the file is searched for code that runs at exit.
+  Either of them in another file, a daemon thread, or a deleted module could call the code when the function is gone.
+- `execfile` with separate globals and locals defines functions that cannot find each other.

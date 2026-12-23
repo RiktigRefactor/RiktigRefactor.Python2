@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "rate"
+  },
+  "spec": [
+    "Python 2.7 §4.1 Naming and binding"
+  ],
+  "refuse": "function-name-taken",
+  "naiveShouldFail": true
+}

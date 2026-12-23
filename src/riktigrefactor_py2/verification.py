@@ -7,7 +7,7 @@ from typing import Any
 from riktigrefactor_py2.interpreter import Python27
 from riktigrefactor_py2.protocol import verification_failed
 from riktigrefactor_py2.source_file import SourceFile
-from riktigrefactor_py2.syntax_tree import Node, is_same_code, scope_of
+from riktigrefactor_py2.syntax_tree import EXPRESSION_KINDS, Node, is_same_code, scope_of
 
 
 def verify_expression(file: SourceFile, expression: Node, result: bytes, parameters: list[str], python27: Python27) -> None:
@@ -46,6 +46,60 @@ def verify_statements(
     _check_call_of_name(use["value"], name)
     _check_call(use["value"], function, parameters)
     _check_names(file.tree, tree, statements, function, name)
+
+
+def verify_method(
+    file: SourceFile,
+    selected: list[Node],
+    result: bytes,
+    name: str,
+    parameters: list[str],
+    results: list[str],
+    python27: Python27,
+) -> None:
+    [report] = python27.reports_on([result])
+    if "error" in report:
+        raise verification_failed(report["error"]["message"])
+    _require(report["encoding"] == file.encoding, "the encoding of the file changed.")
+    tree = Node(report["tree"])
+    statements = tree["body"]
+    around = next(index for index, statement in enumerate(file.tree["body"]) if selected[0].is_inside([statement]))
+    function = statements.pop(around)
+    _require(function.kind == "FunctionDef" and function["id"] == name and not function["decorator_list"], "no function.")
+    [replacement] = _only_difference(file.tree, tree, selected)
+    body = function["body"]
+    if selected[0].kind in EXPRESSION_KINDS:
+        call = replacement
+        _require(len(body) == 1 and body[0].kind == "Return", "the function does not return the selected expression.")
+        body = [body[0]["value"]]
+    elif results:
+        _require(body[-1].kind == "Return" and replacement.kind == "Assign", "nothing is returned.")
+        _require(len(replacement["targets"]) == 1, "the call is assigned twice.")
+        _check_result_list(body[-1]["value"], results, "Load")
+        _check_result_list(replacement["targets"][0], results, "Store")
+        body, call = body[:-1], replacement["value"]
+    else:
+        _require(replacement.kind == "Expr", "the call is missing.")
+        call = replacement["value"]
+    _require(is_same_code(body, selected), "the selected code changed.")
+    _check_call_of_name(call, name)
+    _check_call(call, function, parameters)
+    _check_names_of_method(file.tree, tree, selected, function, name)
+
+
+def _check_names_of_method(original: Node, result: Node, selected: list[Node], function: Node, name: str) -> None:
+    around = scope_of(selected[0])
+    _check_captures_nothing(function, around)
+    moved = [scope for node in selected for scope in _scopes_in_order(node, skipped=None)]
+    others = [scope for scope in _scopes_in_order(original, skipped=None) if scope not in moved]
+    moved_after = [scope for scope in _scopes_in_order(function, skipped=function)]
+    others_after = _scopes_in_order(result, skipped=None)
+    _require(len(moved) == len(moved_after) and len(others) == len(others_after), "the scopes changed.")
+    _require(all(old.names == new.names for old, new in zip(moved, moved_after, strict=True)), "a name changed its meaning.")
+    for old, new in zip(others, others_after, strict=True):
+        added = {name: "local"} if old is original else {name: "global"} if old is around else {}
+        kept = {key: kind for key, kind in old.names.items() if old is not around or key in new.names}
+        _require(old.kind == new.kind and name not in old.names and new.names == kept | added, "a name changed its meaning.")
 
 
 def _parsed(result: bytes, python27: Python27) -> Node:
@@ -112,11 +166,7 @@ def _check_call(call: Node, function: Node, parameters: list[str]) -> None:
 def _check_names(original: Node, result: Node, selected: list[Node], function: Node, new_name: str | None) -> None:
     """Every name must be looked up in the same way as before, and the new function must capture nothing."""
     around = scope_of(selected[0])
-    for name, kind in function.names.items():
-        _require(kind != "free", f"the new function captures `{name}`.")
-        if kind != "local":
-            _require(around.names.get(name) in {"global", "declared-global"}, f"`{name}` became global.")
-
+    _check_captures_nothing(function, around)
     old_scopes = _scopes_in_order(original, skipped=None)
     new_scopes = _scopes_in_order(result, skipped=function)
     _require([scope.kind for scope in old_scopes] == [scope.kind for scope in new_scopes], "the scopes changed.")
@@ -127,6 +177,13 @@ def _check_names(original: Node, result: Node, selected: list[Node], function: N
         added = new.names.keys() - old.names.keys()
         _require(added == ({new_name} if new_name else set()), "a name was added.")
         _require(all(old.names[name] == new.names[name] for name in new.names.keys() - added), "a name changed its meaning.")
+
+
+def _check_captures_nothing(function: Node, around: Node) -> None:
+    for name, kind in function.names.items():
+        _require(kind != "free", f"the new function captures `{name}`.")
+        if kind != "local":
+            _require(around.names.get(name) in {"global", "declared-global"}, f"`{name}` became global.")
 
 
 def _scopes_in_order(node: Node, skipped: Node | None) -> list[Node]:

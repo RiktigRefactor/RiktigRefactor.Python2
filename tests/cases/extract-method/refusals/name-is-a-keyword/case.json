@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "exec"
+  },
+  "spec": [
+    "Python 2.7 §2.3.1 Keywords"
+  ],
+  "refuse": "invalid-function-name",
+  "naiveShouldFail": true
+}

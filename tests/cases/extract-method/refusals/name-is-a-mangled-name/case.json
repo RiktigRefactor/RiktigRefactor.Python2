@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "_Order__extra"
+  },
+  "spec": [
+    "Python 2.7 §5.2.1 Identifiers (Names)"
+  ],
+  "refuse": "function-name-has-a-role",
+  "naiveShouldFail": true
+}

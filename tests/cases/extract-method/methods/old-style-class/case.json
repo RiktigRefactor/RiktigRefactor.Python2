@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "moved"
+  },
+  "spec": [
+    "Python 2.7 §7.7 Class definitions"
+  ],
+  "naiveShouldFail": true
+}

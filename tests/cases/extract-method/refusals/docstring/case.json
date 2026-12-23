@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "moved"
+  },
+  "spec": [
+    "Python 2.7 §7.6 Function definitions"
+  ],
+  "refuse": "docstring-in-selection",
+  "naiveShouldFail": true
+}

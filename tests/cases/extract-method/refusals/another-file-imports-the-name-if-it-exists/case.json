@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "fast_total"
+  },
+  "spec": [
+    "Python 2.7 §6.12 The import statement"
+  ],
+  "refuse": "function-name-taken",
+  "naiveShouldFail": true
+}

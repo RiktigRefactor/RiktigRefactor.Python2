@@ -23,11 +23,15 @@ All in `src/riktigrefactor_py2/`:
 - `unsafe_code.py`, `function_body_syntax.py`: what is refused before any analysis.
 - `verification.py`: compares the tree and scopes of the result with the original.
 - `extract_iife.py`: `flow_of_expression` and `flow_of_statements` give the parameters and results of a new function.
+- `extract_method.py`: uses that flow, and finds the place for the function in the module.
+- `new_name.py`: refuses a name that the workspace already uses, or that has a role.
+- `unsafe_at_module_level.py`: what is refused because the function is found through a global variable.
 - `cli.py`, `markers.py`, `selection_pattern.py`: the command line.
 
 ## Test cases
 
-- Cases are in `tests/cases/`, in the [specification's format](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/test-case-format.md).
+- Cases are in `tests/cases/`; those of Extract IIFE also run through Extract Method.
+- They have the [specification's format](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/test-case-format.md).
 - `RIKTIG_WRITE_EXPECTED=1 ./build-and-test` writes `expected/`; read it before you keep it.
 - Cite the [Python 2.7 Language Reference](https://docs.python.org/2.7/reference/) as `Python 2.7 §7.4 The try statement`.
 - After a change to the analysis, also run `fuzz/behavior.py`.

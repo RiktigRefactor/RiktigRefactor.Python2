@@ -26,7 +26,7 @@ FRAME_FUNCTIONS_OF_INSPECT = {"stack", "trace"}
 
 def refuse_unsafe_module(file: SourceFile, variables: Variables) -> None:
     _refuse_mixed_indentation(file)
-    names_of_inspect = _names_of_module(file.tree, {"inspect"})
+    names_of_inspect = names_of_module(file.tree, {"inspect"})
     for node in file.tree.walk():
         if node.kind == "ImportFrom":
             for alias in node["names"]:
@@ -45,14 +45,14 @@ def refuse_unsafe_function_around(file: SourceFile, node: Node, variables: Varia
     for ancestor in node.ancestors():
         if ancestor.kind in FUNCTION_SCOPES:
             outermost = ancestor
-    names_of_builtins = _names_of_module(file.tree, BUILTIN_MODULES)
+    names_of_builtins = names_of_module(file.tree, BUILTIN_MODULES)
     for inner in outermost.walk():
         if inner.kind == "Exec":
             raise _refusal(file, inner, "execfile", "is used in the function: exec")
-        if inner.kind == "Attribute" and _is_name(inner["value"], names_of_builtins) and inner["attr"] in CODES_OF_BUILTINS:
+        if inner.kind == "Attribute" and is_name(inner["value"], names_of_builtins) and inner["attr"] in CODES_OF_BUILTINS:
             raise _refusal(file, inner, inner["attr"], "is used in the function")
     for use in variables.uses_inside([outermost]):
-        if use.reads and _is_unsafe_builtin(use) and not _has_a_harmless_argument(use):
+        if use.reads and _is_unsafe_builtin(use) and not has_a_harmless_argument(use):
             raise _refusal(file, use.node, use.variable, "is called in the function")
 
 
@@ -96,7 +96,7 @@ def _refuse_unsafe_import(file: SourceFile, statement: Node, name: str) -> None:
 
 def _inspects_frames(node: Node, names_of_inspect: set[str]) -> bool:
     if node.kind == "Attribute":
-        if _is_name(node["value"], names_of_inspect) and node["attr"] in FRAME_FUNCTIONS_OF_INSPECT:
+        if is_name(node["value"], names_of_inspect) and node["attr"] in FRAME_FUNCTIONS_OF_INSPECT:
             return True
         return node["attr"] in FRAME_NAMES
     if node.kind == "ImportFrom" and node["module"] == "inspect":
@@ -104,12 +104,12 @@ def _inspects_frames(node: Node, names_of_inspect: set[str]) -> bool:
     return node.kind == "Str" and node["s"].lstrip("bu")[1:-1] in FRAME_NAMES
 
 
-def _names_of_module(tree: Node, module_names: set[str]) -> set[str]:
+def names_of_module(tree: Node, module_names: set[str]) -> set[str]:
     aliases = [node for node in tree.walk() if node.kind == "alias" and node.parent.kind == "Import"]
     return module_names | {alias["id"] for alias in aliases if alias["name"] in module_names}
 
 
-def _is_name(node: Node, names: set[str]) -> bool:
+def is_name(node: Node, names: set[str]) -> bool:
     return node.kind == "Name" and node["id"] in names
 
 
@@ -121,5 +121,5 @@ def _is_called(name: Node) -> bool:
     return name.parent.kind == "Call" and name.parent["func"] is name
 
 
-def _has_a_harmless_argument(use: Use) -> bool:
+def has_a_harmless_argument(use: Use) -> bool:
     return use.variable in HARMLESS_WITH_AN_ARGUMENT and _is_called(use.node) and bool(use.node.parent["args"])

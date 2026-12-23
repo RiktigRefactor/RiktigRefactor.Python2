@@ -3,7 +3,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).parent.parent
 QUOTED_CODE = re.compile(r'"([a-z0-9]+(?:-[a-z0-9]+)+)"')
-NOT_CODES = {"extract-iife", "riktig-py2", "utf-8", "iso8859-1", "declared-global"}
+NOT_CODES = {"extract-iife", "extract-method", "riktig-py2", "utf-8", "latin-1", "iso8859-1", "declared-global"}
 
 
 def test_every_refusal_code_is_documented() -> None:

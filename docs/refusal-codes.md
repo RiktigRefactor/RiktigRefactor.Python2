@@ -10,6 +10,7 @@ Codes are stable; messages may change.
 | `continue-in-selection` | The selection contains `continue`. |
 | `deletes-variable` | The selection deletes a variable. |
 | `docstring-in-selection` | The first selected statement is a string. |
+| `dynamic-access-possible` | The file can reach global variables by a computed name, for example with `globals()` or `sys.modules`. |
 | `eval-in-function` | The function uses `eval` or `input`, or the file uses one as a value. |
 | `exception-state-visible` | Later code could see an exception that the selection handled. |
 | `exec-in-function` | The function uses `exec` or `execfile`, or the file uses `execfile` as a value. |
@@ -17,16 +18,22 @@ Codes are stable; messages may change.
 | `file-not-found` | The file is not in the workspace. |
 | `file-not-parseable` | CPython 2.7 cannot compile the file. |
 | `frame-inspection` | The file uses stack frames, such as `sys._getframe` or `f_locals`. |
+| `function-name-has-a-role` | Python or a test framework looks up functions with such a name. |
+| `function-name-taken` | The name is a builtin, or the file, another file of the workspace, or a submodule has it. |
 | `global-write` | The selection has a `global` declaration, or assigns a variable declared `global`. |
 | `internal-verification-failed` | The result failed a check; this is a bug in the tool. |
-| `invalid-selection` | The selection is not one expression or whole statements of one block that fill their lines. |
+| `invalid-function-name` | The new name is not an identifier, or is a keyword. |
 | `invalid-selection-pattern` | The pattern is not a regular expression, or has the wrong number of groups. |
+| `invalid-selection` | The selection is not one expression or whole statements of one block that fill their lines. |
 | `list-comprehension-in-selection` | The selection contains a list comprehension. |
 | `locals-in-function` | The function uses `locals`, or the file uses it as a value. |
+| `may-run-at-interpreter-exit` | The selection may run when the interpreter exits, after CPython 2.7 set the global variables to `None`. |
 | `mixed-indentation` | The file is indented with both tabs and spaces. |
+| `no-place-for-function` | The statement around the selection does not start its own line, so the function cannot go before it. |
 | `pattern-ambiguous` | The pattern matches more than once. |
 | `pattern-not-found` | The pattern matches nowhere. |
 | `possibly-unbound-variable` | A variable that the new function needs might not be assigned yet. |
+| `private-name-in-class` | The selection has a `__x` name, which has another name outside the class. |
 | `python27-not-usable` | CPython 2.7.18 was not found or did not run. |
 | `return-in-selection` | The selection contains `return`. |
 | `selection-at-module-level` | The selection is not in a function. |
