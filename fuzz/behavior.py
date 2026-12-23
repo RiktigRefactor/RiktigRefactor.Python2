@@ -3,6 +3,7 @@
     RIKTIG_PYTHON2=... PYTHONPATH=src python3 fuzz/behavior.py --programs 200 --seed 1
 
 Every operation of a program is logged, so another order, count, value, or exception shows.
+A program must not show the order of a dict whose keys are hashed by address, because that differs between runs.
 It prints the programs whose behavior changed, how many places were refactored, and the refusal codes.
 """
 
@@ -78,6 +79,7 @@ class N(object):
     def __iter__(self): return iter((self.value,))
     def __iadd__(self, other): LOG.append("iadd"); self.value += 1; return self
     def __lt__(self, other): LOG.append("lt"); return N(self.value)
+    def __hash__(self): LOG.append("hash"); return 1
     def __repr__(self): return "N%d" % self.value
 class Manager(object):
     def __init__(self, swallow): self.swallow = swallow
@@ -145,7 +147,7 @@ class ProgramWriter:
             f"({x} if {y} else {v})", f"(N(1) + {x})", f"(N(2) < {x} < {y})", f"boom({x})", "seen()", f"call(lambda: {x})",
             f"call(lambda {v}: {x}, {y})", f"[t({v}, {w}) for {v} in (1, 2)]", f"list(t({w}, {v}) for {v} in (1, {x}))",
             f"{{{v}: {w} for {v} in (1, 2)}}", f"({x}, {y})[0]", f"`{x}`", "self.m0", f"len({{t({w}) for {v} in (1, 2)}})",
-            f"{{{x}: {y}, {v}: {w}}}", f"{{1: {x}, 2: {y}}}", "bump()", f"h({x})", "swap()", f"t(*({x}, {y}))",
+            f"len({{{x}: {y}, {v}: {w}}})", f"{{1: {x}, 2: {y}}}", "bump()", f"h({x})", "swap()", f"t(*({x}, {y}))",
             f"dict(a={x}, *({v},)[:0], **{{'b': {y}}})", f"(lambda {v}={x}: {v})", f"({x}, {y})[{v}:{w}]",
         )  # fmt: skip
 
