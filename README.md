@@ -35,7 +35,8 @@ Give its path with `--python2`, or set `RIKTIG_PYTHON2`; otherwise the tool uses
 
 ## Build and test
 
-`./build-and-test` runs everything, on Linux.
+`./build-and-test` runs everything, on Linux and Windows.
 It needs [mise](https://mise.jdx.dev/) and git; run `mise trust` once, then `mise install` provides Python 3 and CPython 2.7.18.
 
 - On Linux, CPython 2.7.18 is built from source, which needs make, a C compiler, and the development headers of the libraries that Python uses.
+- On Windows, it needs Git for Windows; `build-and-test.cmd`, `run.cmd` and `tidy-code.cmd` run the same scripts from CMD.

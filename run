@@ -6,7 +6,8 @@ set -euo pipefail
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 python3="$(cd "$repo" && mise which python)"
 if [ -z "${RIKTIG_PYTHON2:-}" ]; then
-    RIKTIG_PYTHON2=$(cd "$repo" && mise which python2.7)
+    # Not `mise which`, which on Windows takes ".7" for the extension of the file and so does not find it.
+    RIKTIG_PYTHON2=$(cd "$repo" && mise exec -- python -c 'import shutil; print(shutil.which("python2.7"))')
 fi
 export RIKTIG_PYTHON2
 # Git Bash would rewrite arguments that look like Unix paths, such as a selection pattern.
