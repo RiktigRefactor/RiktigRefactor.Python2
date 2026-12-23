@@ -38,7 +38,7 @@ def extract_method(
         flow = flow_of_statements(selection, variables)
     refuse_private_names(file, selected)
     refuse_dynamic_access_to_module(file, variables)
-    refuse_code_that_runs_at_exit(file, selected[0])
+    refuse_code_that_runs_at_exit(file, selected[0], workspace, python27)
     refuse_unusable_name(file, new_name)
     refuse_name_used_in_workspace(new_name, workspace, python27)
 

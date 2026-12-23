@@ -41,7 +41,8 @@ Directories whose name starts with a dot, `site-packages` and `dist-packages`, a
 1. Nothing in the workspace spells that name, and a file that can reach its globals by a computed name is refused.
 1. The function still exists when the code runs.
    When the interpreter exits, CPython 2.7 sets global variables to `None` before it deletes the last objects.
-   So the tool refuses in a file that uses `__del__` or a weak reference with a callback, and in code that a suspended generator could call.
+   So the tool refuses when a Python file of the workspace uses `__del__` or a weak reference with a callback,
+   and in code that a suspended generator of any of those files could call.
 1. CPython 2.7 parses the result, and the tool checks that without the new function, and with the selection in place of the call, it is the original;
    and that every name is looked up as before.
 
@@ -50,6 +51,6 @@ Directories whose name starts with a dot, `site-packages` and `dist-packages`, a
 Besides the [limitations of Extract Non-capturing Lambda / IIFE](extract-iife.md#limitations):
 
 - Code in another file that lists the names of the module, or computes the name, can see the function.
-- Only the file is searched for code that runs at exit.
-  Either of them in another file, a daemon thread, or a deleted module could call the code when the function is gone.
+- A daemon thread, or a module that is deleted from `sys.modules`, could call the code when the function is gone.
+  So could code that runs at exit in an installed package, or in a file that is not Python.
 - `execfile` with separate globals and locals defines functions that cannot find each other.
