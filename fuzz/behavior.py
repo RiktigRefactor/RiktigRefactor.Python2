@@ -247,7 +247,9 @@ def in_empty_workspace(refactor: Callable[..., list[TextEdit]]) -> Callable[...,
 
 
 REFACTORINGS = {
-    "extract-iife": extract_iife,
+    "extract-iife": in_empty_workspace(
+        lambda file, start, end, _, workspace, python27: extract_iife(file, start, end, workspace, python27)
+    ),
     "extract-method": in_empty_workspace(extract_method),
     "extract-variable": in_empty_workspace(extract_variable),
 }

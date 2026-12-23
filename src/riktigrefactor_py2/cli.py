@@ -68,11 +68,12 @@ def _refactor(options: argparse.Namespace, root: Path, path: Path) -> tuple[Sour
     start, end = selected
     if options.selection_pattern is not None:
         check_pattern(file, start, end, options.selection_pattern)
+    workspace = Workspace(root, path)
     if options.refactoring == "extract-method":
-        return file, extract_method(file, start, end, options.new_name, Workspace(root, path), python27)
+        return file, extract_method(file, start, end, options.new_name, workspace, python27)
     if options.refactoring == "extract-variable":
-        return file, extract_variable(file, start, end, options.new_name, Workspace(root, path), python27)
-    return file, extract_iife(file, start, end, python27)
+        return file, extract_variable(file, start, end, options.new_name, workspace, python27)
+    return file, extract_iife(file, start, end, workspace, python27)
 
 
 def _parser() -> argparse.ArgumentParser:

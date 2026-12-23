@@ -20,7 +20,7 @@ All in `src/riktigrefactor_py2/`:
 - `selection.py`: finds the selected expression or statements by having 2.7 parse the file with a placeholder in their place, because 2.7 reports no end positions.
 - `variables.py`: every use of a variable and the scope that owns it.
 - `assignment.py`: which variables are certainly assigned at a place, and which are read later.
-- `unsafe_code.py`, `function_body_syntax.py`: what is refused before any analysis.
+- `unsafe_code.py`, `function_body_syntax.py`: what is refused before any analysis; the first also reads the other Python files of the workspace.
 - `verification.py`: compares the tree and scopes of the result with the original.
 - `extract_iife.py`: `flow_of_expression` and `flow_of_statements` give the parameters and results of a new function.
 - `extract_method.py`: uses that flow, and finds the place for the function in the module.

@@ -78,5 +78,5 @@ Attributes may have the same name.
   In `open(path, "w").write(text)`, extracting `open(path, "w")` leaves the text unwritten until then.
 - Code outside the workspace that assigns a global variable, and names computed for a library such as `mock`, are not noticed.
 - Line numbers change.
-- Code that finds `eval` or `locals` by a computed name, or in another file, is not noticed.
+- Code that finds `eval`, `locals`, or a stack frame by a computed name is not noticed.
 - Only the selected occurrence is replaced.

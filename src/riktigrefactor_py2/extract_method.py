@@ -15,7 +15,7 @@ from riktigrefactor_py2.unsafe_at_module_level import (
     refuse_dynamic_access_to_module,
     refuse_private_names,
 )
-from riktigrefactor_py2.unsafe_code import refuse_unsafe_module
+from riktigrefactor_py2.unsafe_code import refuse_unsafe_module, refuse_unsafe_workspace
 from riktigrefactor_py2.variables import Variables
 from riktigrefactor_py2.verification import verify_method
 
@@ -29,6 +29,7 @@ def extract_method(
     selection = selection_at(file, start, end, python27)
     variables = Variables(file.tree)
     refuse_unsafe_module(file, variables)
+    refuse_unsafe_workspace(workspace, python27)
     if isinstance(selection, SelectedExpression):
         selected = [selection.expression]
         flow = flow_of_expression(selection, variables)

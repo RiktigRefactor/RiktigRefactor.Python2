@@ -48,6 +48,8 @@ These are the [limitations of the specification](https://github.com/RiktigRefact
   That includes a file that only a variable of the selection holds, when that variable cannot be returned.
 - Equal numbers or strings in the new function and outside it may be different objects, so `is` may differ.
 - Line numbers, tracebacks, and stack depth change.
-- Code that finds `eval` or `locals` by a computed name, or in another file, is not noticed.
-- Only the edited file is read.
+- Code that finds `eval`, `locals`, or a stack frame by a computed name is not noticed.
+- Of the other files of the workspace, only Python files are read, and only for code that can see the variables of its caller:
+  stack frames, and `eval` and the like used as a value.
+  Dot directories, `site-packages`, and virtual environments are not read.
 - `warnings.warn` with a `stacklevel` counts one more function.

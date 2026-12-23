@@ -84,6 +84,10 @@ class Case:
             path.write_bytes(result)
         assert result == path.read_bytes()
 
+    def extract_iife(self) -> bytes:
+        workspace = Workspace(self.workspace, self.path)
+        return self.file.with_edits(extract_iife(self.file, *self.selection, workspace, self.python27))
+
     def extract_method(self, new_name: str) -> bytes:
         workspace = Workspace(self.workspace, self.path)
         return self.file.with_edits(extract_method(self.file, *self.selection, new_name, workspace, self.python27))
@@ -112,10 +116,10 @@ def test_extract_iife(directory: Path, tmp_path: Path, python27: Python27) -> No
     case.check_naive_fails(lambda: naive_extract_iife(case.file, *case.selection, python27))
     if "refuse" in case.metadata:
         with pytest.raises(RefusalError) as refusal:
-            extract_iife(case.file, *case.selection, python27)
+            case.extract_iife()
         assert refusal.value.code == case.metadata["refuse"], refusal.value.message
         return
-    result = case.file.with_edits(extract_iife(case.file, *case.selection, python27))
+    result = case.extract_iife()
     case.check_behavior(result, output)
     case.check_expected(result)
 

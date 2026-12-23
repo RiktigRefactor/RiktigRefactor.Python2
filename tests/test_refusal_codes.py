@@ -12,6 +12,8 @@ NOT_CODES = {
     "latin-1",
     "iso8859-1",
     "declared-global",
+    "site-packages",
+    "dist-packages",
 }
 
 

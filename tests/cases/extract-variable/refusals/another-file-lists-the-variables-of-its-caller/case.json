@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "refuse": "frame-inspection",
+  "naiveShouldFail": true,
+  "spec": [
+    "Python 2.7 §4.1 Naming and binding"
+  ]
+}

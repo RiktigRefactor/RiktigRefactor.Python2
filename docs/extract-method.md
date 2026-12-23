@@ -31,7 +31,7 @@ The tool refuses rather than choose another name. The name must not be:
 - anywhere in another Python file of the workspace outside comments, or as `module.name` or `module:name` in a configuration or text file;
 - that of a file or directory in the package, when the function goes into an `__init__.py`.
 
-Directories whose name starts with a dot are not searched.
+Directories whose name starts with a dot, `site-packages` and `dist-packages`, and virtual environments are not searched.
 
 ## Why behavior is preserved
 

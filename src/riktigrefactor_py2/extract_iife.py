@@ -11,11 +11,12 @@ from riktigrefactor_py2.function_body_syntax import (
     refuse_unsupported_syntax,
 )
 from riktigrefactor_py2.interpreter import Python27
+from riktigrefactor_py2.new_name import Workspace
 from riktigrefactor_py2.protocol import Position, RefusalError, TextEdit
 from riktigrefactor_py2.selection import SelectedExpression, SelectedStatements, selection_at
 from riktigrefactor_py2.source_file import SourceFile
 from riktigrefactor_py2.syntax_tree import Node, scope_of
-from riktigrefactor_py2.unsafe_code import refuse_unsafe_function_around, refuse_unsafe_module
+from riktigrefactor_py2.unsafe_code import refuse_unsafe_function_around, refuse_unsafe_module, refuse_unsafe_workspace
 from riktigrefactor_py2.variables import Use, Variables, is_in_loop
 from riktigrefactor_py2.verification import verify_expression, verify_statements
 
@@ -32,10 +33,11 @@ class Flow:
     results: list[str]
 
 
-def extract_iife(file: SourceFile, start: Position, end: Position, python27: Python27) -> list[TextEdit]:
+def extract_iife(file: SourceFile, start: Position, end: Position, workspace: Workspace, python27: Python27) -> list[TextEdit]:
     selection = selection_at(file, start, end, python27)
     variables = Variables(file.tree)
     refuse_unsafe_module(file, variables)
+    refuse_unsafe_workspace(workspace, python27)
     if isinstance(selection, SelectedExpression):
         return _extract_expression(selection, variables, python27)
     return _extract_statements(selection, variables, python27)

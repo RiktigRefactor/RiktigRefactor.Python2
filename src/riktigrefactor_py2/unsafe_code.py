@@ -2,6 +2,11 @@
 
 from __future__ import annotations
 
+import re
+from collections.abc import Iterator
+
+from riktigrefactor_py2.interpreter import Python27
+from riktigrefactor_py2.new_name import Workspace, other_python_files
 from riktigrefactor_py2.protocol import RefusalError
 from riktigrefactor_py2.source_file import TRIVIA, SourceFile
 from riktigrefactor_py2.syntax_tree import FUNCTION_SCOPES, Node
@@ -22,22 +27,57 @@ FRAME_NAMES = {
     "f_back", "f_locals", "gi_frame", "tb_frame", "_current_frames",
 }  # fmt: skip
 FRAME_FUNCTIONS_OF_INSPECT = {"stack", "trace"}
+INSPECTS_FRAMES = re.compile(rf"\b(?:{'|'.join(sorted(FRAME_NAMES))})\b")
+MAY_SEE_CALLERS = re.compile(rf"\b(?:{'|'.join(sorted(FRAME_NAMES | {'inspect'} | CODES_OF_BUILTINS.keys()))})\b")
 
 
 def refuse_unsafe_module(file: SourceFile, variables: Variables) -> None:
     _refuse_mixed_indentation(file)
-    names_of_inspect = names_of_module(file.tree, {"inspect"})
     for node in file.tree.walk():
+        if node.kind == "ImportFrom" and any(alias["name"] == "*" for alias in node["names"]):
+            raise RefusalError(
+                "star-import",
+                "The file has `import *`, which can give any name a new meaning.",
+                file.start_of(node),
+                "Import the names one by one.",
+            )
+    for code, message, node in _sights_of_callers(file.tree, variables):
+        raise RefusalError(code, f"The file {message}", file.start_of(node))
+
+
+def refuse_unsafe_workspace(workspace: Workspace, python27: Python27) -> None:
+    """A function of another file can also look at the frame that called it, or be `eval` under another name."""
+    for name, text, tree in other_python_files(workspace, MAY_SEE_CALLERS, python27):
+        if tree is None:
+            # It may be Cython. Whether it uses a builtin as a value cannot be told, so only the names of frames count.
+            if INSPECTS_FRAMES.search(text):
+                raise RefusalError(
+                    "frame-inspection", f"{name} names what inspects stack frames, and CPython 2.7 cannot compile it to tell."
+                )
+            continue
+        for code, message, _ in _sights_of_callers(tree, Variables(tree)):
+            raise RefusalError(code, f"{name} {message}")
+
+
+def _sights_of_callers(tree: Node, variables: Variables) -> Iterator[tuple[str, str, Node]]:
+    """Where the code of a file could see or change the variables of a function that calls it: a code, a message, a node."""
+    names_of_inspect = names_of_module(tree, {"inspect"})
+    for node in tree.walk():
         if node.kind == "ImportFrom":
             for alias in node["names"]:
-                _refuse_unsafe_import(file, node, alias["name"])
-        elif _inspects_frames(node, names_of_inspect):
-            raise RefusalError(
-                "frame-inspection", "The file inspects stack frames, which would show the new function.", file.start_of(node)
-            )
+                if alias["name"] in FRAME_NAMES:
+                    yield "frame-inspection", f"imports `{alias['name']}`, which inspects stack frames.", node
+                if node["module"] in BUILTIN_MODULES and alias["name"] in CODES_OF_BUILTINS:
+                    yield CODES_OF_BUILTINS[alias["name"]], _as_value(alias["name"], "imports"), node
+        if _inspects_frames(node, names_of_inspect):
+            yield "frame-inspection", "inspects stack frames, which would show the new function or variable.", node
     for use in variables.uses:
         if use.reads and _is_unsafe_builtin(use) and not _is_called(use.node):
-            raise _refusal(file, use.node, use.variable, "is used as a value, so any call may be a call of it")
+            yield CODES_OF_BUILTINS[use.variable], _as_value(use.variable, "uses"), use.node
+
+
+def _as_value(builtin: str, verb: str) -> str:
+    return f"{verb} `{builtin}` as a value, so any call may be a call of it; it can read or change local variables by name."
 
 
 def refuse_unsafe_function_around(file: SourceFile, node: Node, variables: Variables) -> None:
@@ -78,20 +118,6 @@ def _refuse_mixed_indentation(file: SourceFile) -> None:
                 raise RefusalError(
                     "mixed-indentation", "The file is indented with both tabs and spaces.", file.position_of(token.start)
                 )
-
-
-def _refuse_unsafe_import(file: SourceFile, statement: Node, name: str) -> None:
-    if name == "*":
-        raise RefusalError(
-            "star-import",
-            "The file has `import *`, which can give any name a new meaning.",
-            file.start_of(statement),
-            "Import the names one by one.",
-        )
-    if name in FRAME_NAMES:
-        raise RefusalError("frame-inspection", f"The file imports `{name}`, which inspects frames.", file.start_of(statement))
-    if statement["module"] in BUILTIN_MODULES and name in CODES_OF_BUILTINS:
-        raise _refusal(file, statement, name, "is imported, so any call may be a call of it")
 
 
 def _inspects_frames(node: Node, names_of_inspect: set[str]) -> bool:
