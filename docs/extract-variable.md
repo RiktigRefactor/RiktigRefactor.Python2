@@ -42,7 +42,7 @@ In `show(load())` it is accepted when `show` is stable.
 These could assign a global variable from elsewhere, when any Python file of the workspace has them:
 
 - an assignment to an attribute with that name, a keyword argument with that name, or a string that is or ends with it;
-- `setattr` with a computed name, `globals`, `vars`, `__dict__`, `exec`, `eval`, `reload`, and the like;
+- `setattr` with a computed name, `globals`, `vars`, `__dict__`, `__builtins__`, `exec`, `eval`, `reload`, and the like;
 - the name or one of these words, in a file that CPython 2.7 cannot compile.
 
 In an `__init__.py` no global variable is stable, because importing a submodule assigns one.

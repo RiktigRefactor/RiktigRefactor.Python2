@@ -16,7 +16,7 @@ BUILTINS_THAT_SITE_ADDS = {"copyright", "credits", "exit", "help", "license", "q
 ALWAYS_BUILTIN = set(BUILTINS_OF_PYTHON_27.split()) - BUILTINS_THAT_SITE_ADDS
 SETS_ATTRIBUTE_BY_NAME = {"setattr", "delattr"}
 CAN_REBIND_ANY_GLOBAL = SETS_ATTRIBUTE_BY_NAME | {
-    "__setattr__", "__delattr__", "__dict__", "globals", "locals", "vars", "exec", "execfile", "eval",
+    "__setattr__", "__delattr__", "__dict__", "__builtins__", "globals", "locals", "vars", "exec", "execfile", "eval",
     "reload", "load_source", "load_module", "load_compiled", "load_dynamic",
     "f_globals", "func_globals", "__globals__",
 }  # fmt: skip
