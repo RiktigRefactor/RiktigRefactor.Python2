@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "rate"
+  },
+  "refuse": "variable-name-taken",
+  "naiveShouldFail": true,
+  "spec": [
+    "Python 2.7 §6.13 The global statement"
+  ]
+}

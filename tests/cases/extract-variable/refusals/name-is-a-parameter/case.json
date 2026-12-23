@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "b"
+  },
+  "refuse": "variable-name-taken",
+  "naiveShouldFail": true,
+  "spec": [
+    "Python 2.7 §4.1 Naming and binding"
+  ]
+}

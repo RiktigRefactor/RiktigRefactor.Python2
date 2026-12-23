@@ -40,6 +40,49 @@ def test_previews_a_diff(order: Path, capsys: pytest.CaptureFixture) -> None:
     assert order.read_text() == ORDER
 
 
+def test_extract_variable(order: Path, capsys: pytest.CaptureFixture) -> None:
+    """
+    --- a/order.py
+    +++ b/order.py
+    @@ -1,2 +1,3 @@
+     def total(price, qty):
+    -    return price * qty
+    +    cost = price * qty
+    +    return cost
+    """
+    assert main(["extract-variable", "--file", "order.py", "--range", "2:12-2:23", "--new-name", "cost"]) == 0
+    verify(capsys.readouterr().out, options=Options().inline())
+
+
+@pytest.mark.parametrize(
+    ("other_file", "content", "can_assign"),
+    [
+        ("shop.py", "import order\norder.show = None\n", True),
+        ("shop.py", "for order.show in (1, 2): pass\n", True),
+        ("shop.py", "del order.show\n", True),
+        ("shop.py", "patch('order.show')\n", True),
+        ("shop.py", "patch.multiple(order, show=None)\n", True),
+        ("shop.py", "setattr(order, name, None)\n", True),
+        ("shop.py", "setattr(order, 'show', None)\n", True),
+        ("shop.py", "vars(order).update(names)\n", True),
+        ("shop.py", "reload(order)\n", True),
+        ("shop.py", "exec code in names\n", True),
+        ("python3.py", "print(f'{order}'); order.show = None\n", True),
+        ("shop.py", "import order\norder.show(1)\n", False),
+        ("shop.py", "setattr(order, 'hide', None)\n", False),
+        ("shop.py", "show = 1  # order.show = 1\n", False),
+    ],
+)
+def test_global_function_assigned_in_another_file(
+    order: Path, capsys: pytest.CaptureFixture, other_file: str, content: str, can_assign: bool
+) -> None:
+    order.write_text("def show(value):\n    print value\n\n\ndef run(load):\n    show(load())\n")
+    (order.parent / other_file).write_text(content)
+    main(["extract-variable", "--file", "order.py", "--range", "6:10-6:16", "--new-name", "loaded", "--json"])
+    result = json.loads(capsys.readouterr().out)
+    assert [reason["code"] for reason in result.get("reasons", [])] == (["evaluation-order-changes"] if can_assign else [])
+
+
 def test_apply_writes_the_file(order: Path) -> None:
     assert extract("--range", "2:12-2:23", "--apply") == 0
     assert "(lambda price, qty: price * qty)(price, qty)" in order.read_text()

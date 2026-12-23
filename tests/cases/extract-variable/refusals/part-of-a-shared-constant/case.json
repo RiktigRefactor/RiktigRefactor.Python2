@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "refuse": "constant-expression",
+  "naiveShouldFail": true,
+  "spec": [
+    "Python 2.7 §5.13 Expression lists"
+  ]
+}

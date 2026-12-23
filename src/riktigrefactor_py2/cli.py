@@ -12,6 +12,7 @@ from pathlib import Path
 
 from riktigrefactor_py2.extract_iife import extract_iife
 from riktigrefactor_py2.extract_method import extract_method
+from riktigrefactor_py2.extract_variable import extract_variable
 from riktigrefactor_py2.interpreter import ENVIRONMENT_VARIABLE, Python27
 from riktigrefactor_py2.markers import without_markers
 from riktigrefactor_py2.new_name import Workspace
@@ -66,6 +67,8 @@ def _refactor(options: argparse.Namespace, root: Path, path: Path) -> tuple[Sour
         check_pattern(file, start, end, options.selection_pattern)
     if options.refactoring == "extract-method":
         return file, extract_method(file, start, end, options.new_name, Workspace(root, path), python27)
+    if options.refactoring == "extract-variable":
+        return file, extract_variable(file, start, end, options.new_name, Workspace(root, path), python27)
     return file, extract_iife(file, start, end, python27)
 
 
@@ -80,6 +83,9 @@ def _parser() -> argparse.ArgumentParser:
     method = commands.add_parser("extract-method", help="move an expression or statements into a new function of the module")
     method.add_argument("--new-name", required=True, metavar="NAME", help="the name of the new function")
     _add_common_options(method)
+    variable = commands.add_parser("extract-variable", help="assign an expression to a new local variable before its statement")
+    variable.add_argument("--new-name", required=True, metavar="NAME", help="the name of the new variable")
+    _add_common_options(variable)
     return parser
 
 

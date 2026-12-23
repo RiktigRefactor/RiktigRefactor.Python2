@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "spec": [
+    "Python 2.7 §5.2.7 Dictionary displays"
+  ],
+  "notes": "CPython 2.7 evaluates the value first."
+}

@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "spec": [
+    "Python 2.7 §5.12 Lambdas"
+  ],
+  "notes": "The lambda stays in the function, so it still shares the variable."
+}

@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "refuse": "statement-not-supported",
+  "naiveShouldFail": true,
+  "spec": [
+    "Python 2.7 §6.2 Assignment statements"
+  ]
+}

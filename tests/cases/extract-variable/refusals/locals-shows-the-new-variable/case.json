@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "refuse": "locals-in-function",
+  "naiveShouldFail": true,
+  "spec": [
+    "Python 2.7 §4.1.1 Interaction with dynamic features"
+  ]
+}

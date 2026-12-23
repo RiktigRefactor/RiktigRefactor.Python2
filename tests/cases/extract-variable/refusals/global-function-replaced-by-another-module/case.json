@@ -1,0 +1,11 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "refuse": "evaluation-order-changes",
+  "naiveShouldFail": true,
+  "spec": [
+    "Python 2.7 §4.1 Naming and binding"
+  ],
+  "notes": "Another file of the workspace assigns the attribute."
+}

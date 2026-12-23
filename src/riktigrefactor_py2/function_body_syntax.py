@@ -34,10 +34,12 @@ SYNTAX_WITH_ITS_OWN_CODE = {
 }
 
 
-def refuse_unsupported_syntax(file: SourceFile, selected: list[Node]) -> None:
-    allowed = ALLOWED_EXPRESSIONS | ALLOWED_OPERATORS | ALLOWED_STATEMENTS
+def refuse_unsupported_syntax(file: SourceFile, selected: list[Node], also_allowed: frozenset[str] = frozenset()) -> None:
+    allowed = ALLOWED_EXPRESSIONS | ALLOWED_OPERATORS | ALLOWED_STATEMENTS | also_allowed
     for root in selected:
         for node in root.walk():
+            if node.kind in also_allowed:
+                continue
             if node.kind in SYNTAX_WITH_ITS_OWN_CODE:
                 code, message = SYNTAX_WITH_ITS_OWN_CODE[node.kind]
                 raise RefusalError(code, message, file.start_of(node), "Select code without it.")

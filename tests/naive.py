@@ -1,6 +1,8 @@
-"""Deliberately naive refactorings: they pass every local that is read, return nothing, and check nothing.
+"""Deliberately naive refactorings, which check nothing.
 
+The naive extraction of a function passes every local that is read, and returns nothing.
 The naive Extract Method also puts the new function after the module's statement around the selection.
+The naive Extract Variable puts the assignment before the line where the statement starts.
 """
 
 from __future__ import annotations
@@ -9,6 +11,7 @@ from riktigrefactor_py2.interpreter import Python27
 from riktigrefactor_py2.protocol import Position
 from riktigrefactor_py2.selection import SelectedExpression, SelectedStatements, selection_at
 from riktigrefactor_py2.source_file import SourceFile
+from riktigrefactor_py2.syntax_tree import EXPRESSION_KINDS
 from riktigrefactor_py2.variables import Variables
 
 
@@ -42,6 +45,18 @@ def naive_extract_method(file: SourceFile, start: Position, end: Position, new_n
     function = f"def {call}:\n    {body}\n\n"
     text = file.text[: selection.start] + call + file.text[selection.end : place] + function + file.text[place:]
     return file.with_replacement(0, len(file.text), text)
+
+
+def naive_extract_variable(file: SourceFile, start: Position, end: Position, new_name: str, python27: Python27) -> bytes:
+    selection = selection_at(file, start, end, python27)
+    assert isinstance(selection, SelectedExpression)
+    statement = next(node for node in selection.expression.ancestors() if node.kind not in EXPRESSION_KINDS and node.line)
+    line_start = file.line_starts[statement.line - 1]
+    line = file.line_text(statement.line)
+    indentation = line[: len(line) - len(line.lstrip())]
+    assignment = f"{indentation}{new_name} = {file.text[selection.start : selection.end]}\n"
+    text = file.text[line_start : selection.start] + new_name + file.text[selection.end :]
+    return file.with_replacement(line_start, len(file.text), assignment + text)
 
 
 def names_read_by(selection: SelectedExpression | SelectedStatements) -> str:

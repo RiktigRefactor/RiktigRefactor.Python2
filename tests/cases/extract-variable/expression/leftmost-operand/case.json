@@ -1,0 +1,8 @@
+{
+  "options": {
+    "newName": "subtotal"
+  },
+  "spec": [
+    "Python 2.7 §5.14 Evaluation order"
+  ]
+}

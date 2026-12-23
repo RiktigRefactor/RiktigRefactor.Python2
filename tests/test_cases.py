@@ -16,10 +16,11 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
-from naive import naive_extract_iife, naive_extract_method
+from naive import naive_extract_iife, naive_extract_method, naive_extract_variable
 
 from riktigrefactor_py2.extract_iife import extract_iife
 from riktigrefactor_py2.extract_method import extract_method
+from riktigrefactor_py2.extract_variable import extract_variable
 from riktigrefactor_py2.interpreter import Python27
 from riktigrefactor_py2.markers import without_markers
 from riktigrefactor_py2.new_name import Workspace
@@ -87,6 +88,10 @@ class Case:
         workspace = Workspace(self.workspace, self.path)
         return self.file.with_edits(extract_method(self.file, *self.selection, new_name, workspace, self.python27))
 
+    def extract_variable(self, new_name: str) -> bytes:
+        workspace = Workspace(self.workspace, self.path)
+        return self.file.with_edits(extract_variable(self.file, *self.selection, new_name, workspace, self.python27))
+
 
 def cases_of(refactoring: str) -> list:
     directories = sorted(path.parent for path in (CASES / refactoring).rglob("case.json"))
@@ -127,6 +132,22 @@ def test_extract_method(directory: Path, tmp_path: Path, python27: Python27) -> 
         assert refusal.value.code == case.metadata["refuse"], refusal.value.message
         return
     result = case.extract_method(new_name)
+    case.check_behavior(result, output)
+    case.check_expected(result)
+
+
+@pytest.mark.parametrize("directory", cases_of("extract-variable"))
+def test_extract_variable(directory: Path, tmp_path: Path, python27: Python27) -> None:
+    case = Case(directory, tmp_path / "workspace", python27)
+    new_name = case.metadata["options"]["newName"]
+    output = case.check_input()
+    case.check_naive_fails(lambda: naive_extract_variable(case.file, *case.selection, new_name, python27))
+    if "refuse" in case.metadata:
+        with pytest.raises(RefusalError) as refusal:
+            case.extract_variable(new_name)
+        assert refusal.value.code == case.metadata["refuse"], refusal.value.message
+        return
+    result = case.extract_variable(new_name)
     case.check_behavior(result, output)
     case.check_expected(result)
 

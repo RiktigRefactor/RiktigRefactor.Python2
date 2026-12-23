@@ -1,0 +1,8 @@
+{
+  "options": {
+    "newName": "extracted"
+  },
+  "spec": [
+    "Python 2.7 §5.14 Evaluation order"
+  ]
+}

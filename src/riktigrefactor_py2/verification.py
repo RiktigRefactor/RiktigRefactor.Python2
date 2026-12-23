@@ -87,6 +87,32 @@ def verify_method(
     _check_names_of_method(file.tree, tree, selected, function, name)
 
 
+def verify_variable(
+    file: SourceFile, statement: Node, expression: Node, result: bytes, new_name: str, python27: Python27
+) -> None:
+    [report] = python27.reports_on([result])
+    if "error" in report:
+        raise verification_failed(report["error"]["message"])
+    _require(report["encoding"] == file.encoding, "the encoding of the file changed.")
+    tree = Node(report["tree"])
+    replacement = _only_difference(file.tree, tree, [statement])
+    _require(len(replacement) == 2, "the new assignment is missing.")
+    assignment, statement_after = replacement
+    _require(assignment.kind == "Assign" and is_same_code(assignment["value"], expression), "the selected code changed.")
+    _require(_spellings(assignment["targets"], "Store") == [new_name], "the wrong variable is assigned.")
+    _require(_spellings(_only_difference(statement, statement_after, [expression]), "Load") == [new_name], "no variable.")
+
+    around = scope_of(expression)
+    moved = _scopes_in_order(expression, skipped=None)
+    moved_after = _scopes_in_order(assignment, skipped=None)
+    others = [scope for scope in _scopes_in_order(file.tree, skipped=None) if scope not in moved]
+    others_after = [scope for scope in _scopes_in_order(tree, skipped=None) if scope not in moved_after]
+    _require(len(moved) == len(moved_after) and len(others) == len(others_after), "the scopes changed.")
+    for old, new in zip(moved + others, moved_after + others_after, strict=True):
+        added = {new_name: "local"} if old is around else {}
+        _require(new_name not in old.names and new.names == old.names | added, "a name changed its meaning.")
+
+
 def _check_names_of_method(original: Node, result: Node, selected: list[Node], function: Node, name: str) -> None:
     around = scope_of(selected[0])
     _check_captures_nothing(function, around)

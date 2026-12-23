@@ -24,6 +24,7 @@ All in `src/riktigrefactor_py2/`:
 - `verification.py`: compares the tree and scopes of the result with the original.
 - `extract_iife.py`: `flow_of_expression` and `flow_of_statements` give the parameters and results of a new function.
 - `extract_method.py`: uses that flow, and finds the place for the function in the module.
+- `extract_variable.py`: uses `evaluation_order.py` (what the statement evaluates before the selection) and `stability.py` (which of that can run later).
 - `new_name.py`: refuses a name that the workspace already uses, or that has a role.
 - `unsafe_at_module_level.py`: what is refused because the function is found through a global variable.
 - `cli.py`, `markers.py`, `selection_pattern.py`: the command line.

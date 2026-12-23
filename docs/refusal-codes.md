@@ -6,12 +6,14 @@ Codes are stable; messages may change.
 |---|---|
 | `break-in-selection` | The selection contains `break`. |
 | `closure-captures-variable` | An inner function or generator expression shares a variable that may be assigned at another time. |
-| `constant-expression` | The selection is a constant, which CPython shares and may compute with the code around it. |
+| `constant-expression` | The selection is a constant, or for Extract Variable part of one, which CPython shares and may compute with the code around it. |
 | `continue-in-selection` | The selection contains `continue`. |
 | `deletes-variable` | The selection deletes a variable. |
 | `docstring-in-selection` | The first selected statement is a string. |
 | `dynamic-access-possible` | The file can reach global variables by a computed name, for example with `globals()` or `sys.modules`. |
 | `eval-in-function` | The function uses `eval` or `input`, or the file uses one as a value. |
+| `evaluated-conditionally` | The selection might not be evaluated exactly once each time its statement runs. |
+| `evaluation-order-changes` | The statement evaluates something before the selection, and swapping them may show. |
 | `exception-state-visible` | Later code could see an exception that the selection handled. |
 | `exec-in-function` | The function uses `exec` or `execfile`, or the file uses `execfile` as a value. |
 | `expression-is-assignment-target` | The selected expression is assigned to or deleted. |
@@ -25,6 +27,7 @@ Codes are stable; messages may change.
 | `invalid-function-name` | The new name is not an identifier, or is a keyword. |
 | `invalid-selection-pattern` | The pattern is not a regular expression, or has the wrong number of groups. |
 | `invalid-selection` | The selection is not one expression or whole statements of one block that fill their lines. |
+| `invalid-variable-name` | The new name is not an identifier, is a keyword or `None`, or starts with two underscores. |
 | `list-comprehension-in-selection` | The selection contains a list comprehension. |
 | `locals-in-function` | The function uses `locals`, or the file uses it as a value. |
 | `may-run-at-interpreter-exit` | The selection may run when the interpreter exits, after CPython 2.7 set the global variables to `None`. |
@@ -40,12 +43,14 @@ Codes are stable; messages may change.
 | `selection-in-class-body` | The selection is directly in a class body. |
 | `selection-pattern-mismatch` | The pattern does not describe the selected text. |
 | `star-import` | The file has `import *`. |
+| `statement-not-supported` | No assignment can go before the statement around the selection, or the selection is in a part of it that is not supported. |
 | `syntax-not-supported` | The selection has syntax that is not on the allow-list, or the code is nested too deeply. |
 | `too-many-parameters` | The new function would need more than 255 arguments. |
 | `truth-test-count-changes` | An operand of a condition would be tested for truth twice. |
 | `unsupported-encoding` | The file is not UTF-8, Latin-1, or ASCII. |
 | `unsupported-line-break` | The file has a carriage return without a line feed. |
 | `unsupported-scoping` | The scopes that CPython reports do not match the syntax tree. |
+| `variable-name-taken` | The function, or code in it, already uses the name. |
 | `vars-in-function` | The function uses `vars` or `dir` without an argument, or the file uses one as a value. |
 | `writes-lost-on-exception` | An exception could lose an assignment that later code reads. |
 | `yield-in-selection` | The selection contains `yield`. |
