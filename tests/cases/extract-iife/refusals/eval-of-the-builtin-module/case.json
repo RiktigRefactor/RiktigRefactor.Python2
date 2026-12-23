@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "Python 2.7 §4.1.1 Interaction with dynamic features"
+  ],
+  "refuse": "eval-in-function",
+  "naiveShouldFail": true
+}

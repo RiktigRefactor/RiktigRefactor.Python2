@@ -1,3 +1,32 @@
 # RiktigRefactor.Python2
 
-Refactorings for Python 2.7 code. Not implemented yet; see [TODO.md](TODO.md).
+Behavior-preserving refactorings for Python 2.7 code.
+When the tool cannot prove that a change is safe, it refuses and says why.
+
+This implements the [RiktigRefactor specification](https://github.com/RiktigRefactor/riktigrefactor.spec) for CPython 2.7.18.
+Use [RiktigRefactor.Python](https://github.com/RiktigRefactor/RiktigRefactor.Python) for Python 3.
+
+| Refactoring | Status |
+|---|---|
+| [Extract Non-capturing Lambda / IIFE](docs/extract-iife.md) | In development |
+
+## Use
+
+The tool runs on Python 3.10 or later, and needs CPython 2.7.18 to read your code.
+Give its path with `--python2`, or set `RIKTIG_PYTHON2`; otherwise the tool uses `python2.7` from the `PATH`.
+`./get-python27` builds one from the official source.
+
+```shell
+./run extract-iife --workspace ~/shop --file order.py --range 12:5-14:20
+./run extract-iife --workspace ~/shop --file order.py --selection-pattern 'return (price \* qty)' --apply
+```
+
+- Lines and columns start at 1, and the end of a range is exclusive.
+- Without `--apply`, the command only shows a diff.
+- `--json` prints the result in the [shared protocol](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/request-and-result-protocol.md).
+- `--selection-pattern` checks the range, or finds it when there is no `--range`.
+- The exit code is 0 on success, 1 on a [refusal](docs/refusal-codes.md), and 2 on an error.
+
+## Build and test
+
+`./build-and-test` runs everything; it needs Python 3.10 or later, git, make, and a C compiler.

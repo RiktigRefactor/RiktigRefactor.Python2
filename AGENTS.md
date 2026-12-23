@@ -10,8 +10,30 @@ The specification is the source of truth: <https://github.com/RiktigRefactor/rik
 - CPython 2.7 also verifies the result.
 - Never parse the code under refactoring with Python 3.
 
+### Modules
+
+All in `src/riktigrefactor_py2/`:
+
+- `python27/report.py`: the only code that runs on 2.7; it reports the syntax tree, scopes and tokens.
+- `interpreter.py`: finds and runs CPython 2.7.
+- `source_file.py`, `syntax_tree.py`: the reported file and tree; offsets count characters.
+- `selection.py`: finds the selected expression or statements by having 2.7 parse the file with a placeholder in their place, because 2.7 reports no end positions.
+- `variables.py`: every use of a variable and the scope that owns it.
+- `assignment.py`: which variables are certainly assigned at a place, and which are read later.
+- `unsafe_code.py`, `function_body_syntax.py`: what is refused before any analysis.
+- `verification.py`: compares the tree and scopes of the result with the original.
+- `extract_iife.py`: `flow_of_expression` and `flow_of_statements` give the parameters and results of a new function.
+- `cli.py`, `markers.py`, `selection_pattern.py`: the command line.
+
+## Test cases
+
+- Cases are in `tests/cases/`, in the [specification's format](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/test-case-format.md).
+- `RIKTIG_WRITE_EXPECTED=1 ./build-and-test` writes `expected/`; read it before you keep it.
+- Cite the [Python 2.7 Language Reference](https://docs.python.org/2.7/reference/) as `Python 2.7 §7.4 The try statement`.
+
 ## Working rules
 
+- When asked to build or test, run `./build-and-test`, and run it before each commit.
 - Think before coding. State assumptions, surface tradeoffs, push back when warranted.
 - Simplicity first. Minimum code that solves the problem. Nothing speculative.
 - Surgical changes. Touch only what you must. Clean up only your own mess.

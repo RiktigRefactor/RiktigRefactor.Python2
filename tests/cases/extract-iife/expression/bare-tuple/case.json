@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "Python 2.7 §5.13 Expression lists",
+    "Python 2.7 §6.7 The return statement"
+  ],
+  "naiveShouldFail": true
+}

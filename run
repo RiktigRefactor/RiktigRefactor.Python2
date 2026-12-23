@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Runs the command line from source, in the current directory.
+
+repo="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [ -z "${RIKTIG_PYTHON2:-}" ]; then
+    RIKTIG_PYTHON2=$("$repo/get-python27")
+fi
+export RIKTIG_PYTHON2
+PYTHONPATH="$repo/src" exec python3 -m riktigrefactor_py2 "$@"

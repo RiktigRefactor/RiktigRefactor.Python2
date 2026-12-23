@@ -1,0 +1,130 @@
+from __future__ import annotations
+
+import codecs
+import json
+from pathlib import Path
+
+import pytest
+from approvaltests import verify
+from approvaltests.core.options import Options
+
+from riktigrefactor_py2 import interpreter
+from riktigrefactor_py2.cli import main
+
+ORDER = "def total(price, qty):\n    return price * qty\n"
+
+
+@pytest.fixture
+def order(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    monkeypatch.chdir(tmp_path)
+    path = tmp_path / "order.py"
+    path.write_text(ORDER)
+    return path
+
+
+def extract(*options: str) -> int:
+    return main(["extract-iife", "--file", "order.py", *options])
+
+
+def test_previews_a_diff(order: Path, capsys: pytest.CaptureFixture) -> None:
+    """
+    --- a/order.py
+    +++ b/order.py
+    @@ -1,2 +1,2 @@
+     def total(price, qty):
+    -    return price * qty
+    +    return (lambda price, qty: price * qty)(price, qty)
+    """
+    assert extract("--range", "2:12-2:23") == 0
+    verify(capsys.readouterr().out, options=Options().inline())
+    assert order.read_text() == ORDER
+
+
+def test_apply_writes_the_file(order: Path) -> None:
+    assert extract("--range", "2:12-2:23", "--apply") == 0
+    assert "(lambda price, qty: price * qty)(price, qty)" in order.read_text()
+
+
+def test_json_result(order: Path, capsys: pytest.CaptureFixture) -> None:
+    assert extract("--range", "2:12-2:23", "--json") == 0
+    assert json.loads(capsys.readouterr().out) == {
+        "status": "success",
+        "workspaceRoot": str(order.parent),
+        "edits": [
+            {
+                "file": "order.py",
+                "start": {"line": 2, "column": 12},
+                "end": {"line": 2, "column": 23},
+                "newText": "(lambda price, qty: price * qty)(price, qty)",
+            }
+        ],
+        "warnings": [],
+    }
+
+
+def test_json_refusal(order: Path, capsys: pytest.CaptureFixture) -> None:
+    assert extract("--range", "2:5-2:11", "--json") == 1
+    result = json.loads(capsys.readouterr().out)
+    assert result["status"] == "refused"
+    assert result["reasons"][0]["code"] == "invalid-selection"
+
+
+@pytest.mark.parametrize(
+    ("options", "code"),
+    [
+        (["--selection-pattern", r"return (price \* qty)"], None),
+        (["--range", "2:12-2:23", "--selection-pattern", r"price \* qty"], None),
+        (["--range", "2:12-2:23", "--selection-pattern", r"price \+ qty"], "selection-pattern-mismatch"),
+        (["--selection-pattern", "(cost)"], "pattern-not-found"),
+        (["--selection-pattern", "(price)"], "pattern-ambiguous"),
+        (["--selection-pattern", "price"], "invalid-selection-pattern"),
+        (["--selection-pattern", "("], "invalid-selection-pattern"),
+        ([], "invalid-selection"),
+    ],
+)
+def test_selection_pattern(order: Path, capsys: pytest.CaptureFixture, options: list[str], code: str | None) -> None:
+    extract("--json", *options)
+    result = json.loads(capsys.readouterr().out)
+    assert [reason["code"] for reason in result.get("reasons", [])] == ([code] if code else [])
+
+
+def test_pattern_in_a_file_with_crlf_and_a_byte_order_mark(order: Path) -> None:
+    crlf = codecs.BOM_UTF8 + ORDER.replace("\n", "\r\n").encode()
+    order.write_bytes(crlf)
+    assert extract("--selection-pattern", r"\n    return (price \* qty)", "--apply") == 0
+    assert order.read_bytes() == crlf.replace(b"return price * qty", b"return (lambda price, qty: price * qty)(price, qty)")
+
+
+def test_file_without_a_final_line_break(order: Path) -> None:
+    order.write_text("def run(a):\n    a += 1\n    print a")
+    assert extract("--range", "2:5-3:12", "--apply") == 0
+    assert order.read_text() == (
+        "def run(a):\n    def _extracted1(a):\n        a += 1\n        print a\n        return a\n    a = _extracted1(a)"
+    )
+
+
+@pytest.mark.parametrize(
+    ("content", "code"),
+    [
+        (b"def f(:\n", "file-not-parseable"),
+        (b"x = '\xe9'\n", "file-not-parseable"),
+        (b"# coding: koi8-r\nx = 1\n", "unsupported-encoding"),
+        (b"x = 1\ry = 2\r", "unsupported-line-break"),
+    ],
+)
+def test_files_that_cannot_be_refactored(order: Path, capsys: pytest.CaptureFixture, content: bytes, code: str) -> None:
+    order.write_bytes(content)
+    assert extract("--range", "1:1-1:2", "--json") in {1, 2}
+    assert json.loads(capsys.readouterr().out)["reasons"][0]["code"] == code
+
+
+def test_file_outside_the_workspace_is_refused(order: Path) -> None:
+    assert main(["extract-iife", "--file", "../order.py", "--range", "1:1-1:2"]) == 2
+
+
+def test_python_3_is_not_accepted_as_the_interpreter(
+    order: Path, capsys: pytest.CaptureFixture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv(interpreter.ENVIRONMENT_VARIABLE, "python3")
+    assert extract("--range", "2:12-2:23", "--json") == 2
+    assert json.loads(capsys.readouterr().out)["reasons"][0]["code"] == "python27-not-usable"

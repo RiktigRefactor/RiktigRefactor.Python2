@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "Python 2.7 §7.2 The while statement",
+    "Python 2.7 §4.1 Naming and binding"
+  ],
+  "notes": "Only the loop condition reads n after the selection."
+}

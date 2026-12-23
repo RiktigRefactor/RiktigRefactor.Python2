@@ -1,0 +1,332 @@
+"""Extract Non-capturing Lambda / IIFE: docs/extract-iife.md says what it does and why that preserves behavior."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from riktigrefactor_py2.assignment import AssignmentStates, names_assigned_before, names_read_after
+from riktigrefactor_py2.function_body_syntax import (
+    refuse_changed_truth_tests,
+    refuse_constant,
+    refuse_unsupported_syntax,
+)
+from riktigrefactor_py2.interpreter import Python27
+from riktigrefactor_py2.protocol import Position, RefusalError, TextEdit
+from riktigrefactor_py2.selection import SelectedExpression, SelectedStatements, selection_at
+from riktigrefactor_py2.source_file import SourceFile
+from riktigrefactor_py2.syntax_tree import Node, scope_of
+from riktigrefactor_py2.unsafe_code import refuse_unsafe_function_around, refuse_unsafe_module
+from riktigrefactor_py2.variables import Use, Variables, is_in_loop
+from riktigrefactor_py2.verification import verify_expression, verify_statements
+
+MOST_ARGUMENTS_IN_PYTHON_27 = 255
+CATCHES_EXCEPTIONS = {"TryExcept", "TryFinally", "With"}
+SETS_EXCEPTION_STATE = {"TryExcept", "With"}
+
+
+@dataclass(frozen=True)
+class Flow:
+    """The variables that go into and come out of the new function, as the source spells them."""
+
+    parameters: list[str]
+    results: list[str]
+
+
+def extract_iife(file: SourceFile, start: Position, end: Position, python27: Python27) -> TextEdit:
+    selection = selection_at(file, start, end, python27)
+    variables = Variables(file.tree)
+    refuse_unsafe_module(file, variables)
+    if isinstance(selection, SelectedExpression):
+        return _extract_expression(selection, variables, python27)
+    return _extract_statements(selection, variables, python27)
+
+
+def _extract_expression(selection: SelectedExpression, variables: Variables, python27: Python27) -> TextEdit:
+    file, expression = selection.file, selection.expression
+    flow = flow_of_expression(selection, variables)
+    refuse_constant(file, expression)
+    refuse_changed_truth_tests(file, expression)
+    names = ", ".join(flow.parameters)
+    body = file.text[selection.start : selection.end]
+    if expression.kind in {"Tuple", "GeneratorExp"} and not _is_in_parentheses(selection):
+        body = f"({body})"
+    header = f"lambda {names}:" if names else "lambda:"
+    new_text = f"({header} {body})({names})"
+    result = file.with_replacement(selection.start, selection.end, new_text)
+    verify_expression(file, expression, result, flow.parameters, python27)
+    return file.edit(selection.start, selection.end, new_text)
+
+
+def _extract_statements(selection: SelectedStatements, variables: Variables, python27: Python27) -> TextEdit:
+    file = selection.file
+    flow = flow_of_statements(selection, variables)
+    name = _unused_function_name(file)
+    first_line, last_line = file.line_of(selection.start), file.line_of(selection.end)
+    indentation = file.text[file.line_starts[first_line - 1] : selection.start]
+    unit = _indentation_unit(selection.statements[0], file, indentation)
+    line_break = "\r\n" if file.line_text(first_line).endswith("\r\n") else "\n"
+
+    call = f"{name}({', '.join(flow.parameters)})"
+    lines = [f"{indentation}def {call}:", _indented_lines(file, first_line, last_line, unit)]
+    if flow.results:
+        results = ", ".join(flow.results)
+        lines += [f"{indentation}{unit}return {results}", f"{indentation}{results} = {call}"]
+    else:
+        lines.append(f"{indentation}{call}")
+    new_text = line_break.join(lines)
+
+    start = file.line_starts[first_line - 1]
+    end = start + len("".join(map(file.line_text, range(first_line, last_line + 1))).rstrip("\r\n"))
+    verify_statements(
+        file, selection.statements, file.with_replacement(start, end, new_text), name, flow.parameters, flow.results, python27
+    )
+    return file.edit(start, end, new_text)
+
+
+def flow_of_expression(selection: SelectedExpression, variables: Variables) -> Flow:
+    """Refuses unless the expression can run in a function that gets the variables it reads as arguments."""
+    file, expression = selection.file, selection.expression
+    function = _function_around(file, expression)
+    refuse_unsupported_syntax(file, [expression])
+    refuse_unsafe_function_around(file, expression, variables)
+    assigned = names_assigned_before(expression, function)
+    parameters: dict[str, str] = {}
+    for use in _uses_of_outer_variables(variables, [expression]):
+        _refuse_if_value_can_change(file, use, function, variables)
+        if use.owner is function and use.variable not in assigned:
+            raise _possibly_unbound(file, use)
+        parameters.setdefault(use.variable, use.node["id"])
+    return _checked_flow(file, expression, Flow(list(parameters.values()), []))
+
+
+def flow_of_statements(selection: SelectedStatements, variables: Variables) -> Flow:
+    """Refuses unless the statements can run in a function that gets the variables it reads and returns those it assigns."""
+    file, statements = selection.file, selection.statements
+    function = _function_around(file, statements[0])
+    if function.kind != "FunctionDef":
+        raise RefusalError("invalid-selection", "Statements must be in a function.", file.start_of(statements[0]))
+    if statements[0].kind == "Expr" and statements[0]["value"].kind == "Str":
+        raise RefusalError(
+            "docstring-in-selection",
+            "The first selected statement is a string, which would become a docstring or stop being one.",
+            file.start_of(statements[0]),
+        )
+    refuse_unsupported_syntax(file, statements)
+    refuse_unsafe_function_around(file, statements[0], variables)
+    _refuse_visible_exception_state(file, statements, function)
+
+    uses = _uses_of_outer_variables(variables, statements)
+    bound_here = _variables_bound(file, statements, function, variables)
+    kept_inside = _variables_of_inner_functions(file, bound_here, function, statements, variables)
+    exchanged = bound_here - kept_inside
+    all_uses_outside = [
+        use for variable in exchanged for use in variables.uses_of(function, variable) if not use.node.is_inside(statements)
+    ]
+    read_later = names_read_after(statements, exchanged, [use.node for use in all_uses_outside if use.reads], function)
+    _refuse_lost_writes(file, statements, function, read_later)
+
+    assigned_before = names_assigned_before(statements[0], function)
+    states = AssignmentStates({})
+    assigned_after = states.after_block(statements, frozenset())
+    never_completes = assigned_after is None
+    parameters: dict[str, str] = {}
+    results: dict[str, str] = {}
+    for use in uses:
+        spelling = use.node["id"]
+        if use.variable in kept_inside and use.owner is function:
+            continue
+        if use.owner is function and use.variable in bound_here:
+            reads_old_value = use.reads and use.variable not in states.at(use.node, function)
+            may_keep_old_value = use.variable in read_later and not never_completes and use.variable not in assigned_after
+            if reads_old_value or may_keep_old_value:
+                if use.variable not in assigned_before:
+                    raise _possibly_unbound(file, use)
+                parameters.setdefault(use.variable, spelling)
+            if use.binds:
+                results.setdefault(use.variable, spelling)
+        else:
+            _refuse_if_value_can_change(file, use, function, variables)
+            if use.owner is function and use.variable not in assigned_before:
+                raise _possibly_unbound(file, use)
+            parameters.setdefault(use.variable, spelling)
+    if never_completes:
+        results = {}
+    else:
+        results = {name: spelling for name, spelling in results.items() if name in assigned_after | parameters.keys()}
+    return _checked_flow(file, statements[0], Flow(list(parameters.values()), list(results.values())))
+
+
+def _function_around(file: SourceFile, node: Node) -> Node:
+    scope = scope_of(node)
+    if scope.kind == "Module":
+        raise RefusalError(
+            "selection-at-module-level", "The selection is not in a function; its variables are global.", file.start_of(node)
+        )
+    if scope.kind == "ClassDef":
+        raise RefusalError(
+            "selection-in-class-body", "The selection is in a class body, whose names a function cannot see.", file.start_of(node)
+        )
+    return scope
+
+
+def _uses_of_outer_variables(variables: Variables, selected: list[Node]) -> list[Use]:
+    """Leaves out globals, builtins, and the variables of functions inside the selection."""
+    return [use for use in variables.uses_inside(selected) if use.owner is not None and not use.owner.is_inside(selected)]
+
+
+def _variables_bound(file: SourceFile, statements: list[Node], function: Node, variables: Variables) -> set[str]:
+    bound = set()
+    for use in variables.uses_inside(statements):
+        if use.binds and use.scope is function:
+            if use.owner is None:
+                raise RefusalError(
+                    "global-write",
+                    f"The selection assigns `{use.node['id']}`, which the function declares `global`.",
+                    file.start_of(use.node),
+                )
+            bound.add(use.variable)
+    return bound
+
+
+def _variables_of_inner_functions(
+    file: SourceFile, bound_here: set[str], function: Node, statements: list[Node], variables: Variables
+) -> set[str]:
+    """The assigned variables that inner functions share; they can move only when every use of them moves."""
+    kept_inside = set()
+    for variable in bound_here:
+        uses = variables.uses_of(function, variable)
+        captures = [use for use in uses if use.is_in_nested_scope]
+        if not captures:
+            continue
+        if is_in_loop(statements[0], function) or not all(use.node.is_inside(statements) for use in uses):
+            raise _closure(file, captures[0])
+        kept_inside.add(variable)
+    return kept_inside
+
+
+def _refuse_if_value_can_change(file: SourceFile, use: Use, function: Node, variables: Variables) -> None:
+    """The new function gets a copy, which is only the same for an inner function if the variable never changes again."""
+    if use.owner is function and use.scope is function:
+        return
+    reader = use.scope if use.owner is function else function
+    if not variables.never_changes_after(use.owner, use.variable, reader):
+        raise _closure(file, use)
+
+
+def _closure(file: SourceFile, use: Use) -> RefusalError:
+    return RefusalError(
+        "closure-captures-variable",
+        f"An inner function uses `{use.node['id']}` of a function around it, which may be assigned at another time.",
+        file.start_of(use.node),
+    )
+
+
+def _possibly_unbound(file: SourceFile, use: Use) -> RefusalError:
+    return RefusalError(
+        "possibly-unbound-variable", f"`{use.node['id']}` might not be assigned before the selection.", file.start_of(use.node)
+    )
+
+
+def _checked_flow(file: SourceFile, node: Node, flow: Flow) -> Flow:
+    if len(flow.parameters) > MOST_ARGUMENTS_IN_PYTHON_27:
+        raise RefusalError("too-many-parameters", "Python 2.7 allows only 255 arguments.", file.start_of(node))
+    return flow
+
+
+def _refuse_visible_exception_state(file: SourceFile, statements: list[Node], function: Node) -> None:
+    """In Python 2, `sys.exc_info()` and a bare `raise` see a handled exception until the function that handled it returns."""
+    if _function_ends_after(statements[-1], function):
+        return
+    for statement in statements:
+        for node in statement.walk():
+            if node.kind in SETS_EXCEPTION_STATE:
+                raise RefusalError(
+                    "exception-state-visible",
+                    "Code after the selection could see the exception that the selection handled, "
+                    "with `sys.exc_info()` or a bare `raise`.",
+                    file.start_of(node),
+                    "Select up to the end of the function.",
+                )
+
+
+def _function_ends_after(statement: Node, function: Node) -> bool:
+    node = statement
+    while node is not function:
+        parent = node.parent
+        if parent.kind not in {"If", "FunctionDef"}:
+            return False
+        if node is not parent["body"][-1] and not (parent.kind == "If" and parent["orelse"] and node is parent["orelse"][-1]):
+            return False
+        node = parent
+    return True
+
+
+def _refuse_lost_writes(file: SourceFile, statements: list[Node], function: Node, read_later: set[str]) -> None:
+    catchers = [node for node in statements[0].ancestors() if node.kind in CATCHES_EXCEPTIONS and scope_of(node) is function]
+    if not catchers or not read_later:
+        return
+    *earlier, last = statements
+    early_writes = {
+        node["variable"]
+        for statement in ([*earlier] if _assigns_in_its_last_step(last) else statements)
+        for node in statement.walk()
+        if "variable" in node.fields and not (node.kind == "Name" and node["ctx"] == "Load")
+    }
+    if early_writes & read_later:
+        raise RefusalError(
+            "writes-lost-on-exception",
+            f"If the selection raises, `{min(early_writes & read_later)}` would keep its old value, and code that runs "
+            "after the exception is caught may read it.",
+            file.start_of(statements[0]),
+        )
+
+
+def _assigns_in_its_last_step(statement: Node) -> bool:
+    if statement.kind == "AugAssign":
+        return statement["target"].kind == "Name"
+    if statement.kind != "Assign":
+        return False
+    targets = statement["targets"]
+    if len(targets) == 1 and targets[0].kind in {"Tuple", "List"}:
+        targets = targets[0]["elts"]
+    return all(target.kind == "Name" for target in targets)
+
+
+def _is_in_parentheses(selection: SelectedExpression) -> bool:
+    depth = 0
+    text = selection.file.text
+    for token in selection.file.tokens:
+        if token.kind != "OP" or token.start < selection.start or token.end > selection.end:
+            continue
+        operator = text[token.start : token.end]
+        depth += (operator in "([{") - (operator in ")]}")
+        if depth == 0:
+            return operator == ")" and text[selection.start] == "(" and token.end == selection.end
+    return False
+
+
+def _unused_function_name(file: SourceFile) -> str:
+    number = 1
+    while f"_extracted{number}" in file.text:
+        number += 1
+    return f"_extracted{number}"
+
+
+def _indentation_unit(statement: Node, file: SourceFile, indentation: str) -> str:
+    outer_line = file.line_text(statement.parent.line)
+    outer_indentation = outer_line[: len(outer_line) - len(outer_line.lstrip())]
+    if indentation.startswith(outer_indentation) and len(indentation) > len(outer_indentation):
+        return indentation[len(outer_indentation) :]
+    return "    "
+
+
+def _indented_lines(file: SourceFile, first_line: int, last_line: int, unit: str) -> str:
+    """Without the last line break. Lines that start inside a string stay as they are."""
+    strings = [token for token in file.tokens if token.kind == "STRING"]
+    text = ""
+    for number in range(first_line, last_line + 1):
+        start = file.line_starts[number - 1]
+        line = file.line_text(number)
+        is_in_string = any(string.start < start < string.end for string in strings)
+        text += line if is_in_string or not line.strip() else unit + line
+    return text.rstrip("\r\n")

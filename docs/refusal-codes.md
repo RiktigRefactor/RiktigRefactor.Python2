@@ -1,0 +1,44 @@
+# Refusal codes
+
+Codes are stable; messages may change.
+
+| Code | Meaning |
+|---|---|
+| `break-in-selection` | The selection contains `break`. |
+| `closure-captures-variable` | An inner function or generator expression shares a variable that may be assigned at another time. |
+| `constant-expression` | The selection is a constant, which CPython shares and may compute with the code around it. |
+| `continue-in-selection` | The selection contains `continue`. |
+| `deletes-variable` | The selection deletes a variable. |
+| `docstring-in-selection` | The first selected statement is a string. |
+| `eval-in-function` | The function uses `eval` or `input`, or the file uses one as a value. |
+| `exception-state-visible` | Later code could see an exception that the selection handled. |
+| `exec-in-function` | The function uses `exec` or `execfile`, or the file uses `execfile` as a value. |
+| `expression-is-assignment-target` | The selected expression is assigned to or deleted. |
+| `file-not-found` | The file is not in the workspace. |
+| `file-not-parseable` | CPython 2.7 cannot compile the file. |
+| `frame-inspection` | The file uses stack frames, such as `sys._getframe` or `f_locals`. |
+| `global-write` | The selection has a `global` declaration, or assigns a variable declared `global`. |
+| `internal-verification-failed` | The result failed a check; this is a bug in the tool. |
+| `invalid-selection` | The selection is not one expression or whole statements of one block that fill their lines. |
+| `invalid-selection-pattern` | The pattern is not a regular expression, or has the wrong number of groups. |
+| `list-comprehension-in-selection` | The selection contains a list comprehension. |
+| `locals-in-function` | The function uses `locals`, or the file uses it as a value. |
+| `mixed-indentation` | The file is indented with both tabs and spaces. |
+| `pattern-ambiguous` | The pattern matches more than once. |
+| `pattern-not-found` | The pattern matches nowhere. |
+| `possibly-unbound-variable` | A variable that the new function needs might not be assigned yet. |
+| `python27-not-usable` | CPython 2.7.18 was not found or did not run. |
+| `return-in-selection` | The selection contains `return`. |
+| `selection-at-module-level` | The selection is not in a function. |
+| `selection-in-class-body` | The selection is directly in a class body. |
+| `selection-pattern-mismatch` | The pattern does not describe the selected text. |
+| `star-import` | The file has `import *`. |
+| `syntax-not-supported` | The selection has syntax that is not on the allow-list, or the code is nested too deeply. |
+| `too-many-parameters` | The new function would need more than 255 arguments. |
+| `truth-test-count-changes` | An operand of a condition would be tested for truth twice. |
+| `unsupported-encoding` | The file is not UTF-8, Latin-1, or ASCII. |
+| `unsupported-line-break` | The file has a carriage return without a line feed. |
+| `unsupported-scoping` | The scopes that CPython reports do not match the syntax tree. |
+| `vars-in-function` | The function uses `vars` or `dir` without an argument, or the file uses one as a value. |
+| `writes-lost-on-exception` | An exception could lose an assignment that later code reads. |
+| `yield-in-selection` | The selection contains `yield`. |

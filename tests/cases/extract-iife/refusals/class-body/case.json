@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "Python 2.7 §7.7 Class definitions",
+    "Python 2.7 §4.1 Naming and binding"
+  ],
+  "refuse": "selection-in-class-body"
+}

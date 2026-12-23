@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "Python 2.7 §6.11 The continue statement"
+  ],
+  "refuse": "continue-in-selection",
+  "naiveShouldFail": true
+}

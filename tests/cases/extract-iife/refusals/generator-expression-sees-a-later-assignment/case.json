@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "Python 2.7 §5.2.6 Generator expressions",
+    "Python 2.7 §4.1 Naming and binding"
+  ],
+  "refuse": "closure-captures-variable",
+  "naiveShouldFail": true
+}

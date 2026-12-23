@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "Python 2.7 §4.1 Naming and binding",
+    "Python 2.7 §5.2.10 Yield expressions"
+  ],
+  "refuse": "closure-captures-variable",
+  "naiveShouldFail": true
+}

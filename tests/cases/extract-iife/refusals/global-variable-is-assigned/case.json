@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "Python 2.7 §6.13 The global statement",
+    "Python 2.7 §4.1 Naming and binding"
+  ],
+  "refuse": "global-write",
+  "naiveShouldFail": true
+}

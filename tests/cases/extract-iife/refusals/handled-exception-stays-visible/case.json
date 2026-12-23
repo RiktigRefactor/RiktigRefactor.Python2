@@ -1,0 +1,9 @@
+{
+  "spec": [
+    "Python 2.7 §7.4 The try statement",
+    "Python 2.7 §4.2 Exceptions"
+  ],
+  "refuse": "exception-state-visible",
+  "naiveShouldFail": true,
+  "notes": "Python 2 keeps the handled exception until the function that handled it returns."
+}

@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "Python 2.7 §2.4.1 String literals",
+    "Python 2.7 §2.1.8 Indentation"
+  ],
+  "naiveShouldFail": true
+}

@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "Python 2.7 §5.2.6 Generator expressions",
+    "Python 2.7 §5.3.4 Calls"
+  ],
+  "naiveShouldFail": true
+}

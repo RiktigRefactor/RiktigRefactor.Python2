@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "Python 2.7 §6.14 The exec statement",
+    "Python 2.7 §4.1.1 Interaction with dynamic features"
+  ],
+  "refuse": "exec-in-function",
+  "naiveShouldFail": true
+}

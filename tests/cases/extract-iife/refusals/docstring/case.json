@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "Python 2.7 §7.6 Function definitions",
+    "Python 2.7 §2.4.1 String literals"
+  ],
+  "refuse": "docstring-in-selection",
+  "naiveShouldFail": true
+}

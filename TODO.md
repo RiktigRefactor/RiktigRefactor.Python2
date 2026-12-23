@@ -1,4 +1,6 @@
 # To do
 
-- Build the 2.7 script that reports syntax tree, scopes and positions as JSON.
-- Implement Extract Non-capturing Lambda / IIFE, then Extract Method, then Extract Local Variable 
+- Implement Extract Method, then Extract Local Variable.
+- Run an adversarial pass by a different model over Extract Non-capturing Lambda / IIFE, and answer the specification's hazard list in `docs/hazards.md`.
+- Decide whether to support selections at module level; `execfile` with separate locals is the obstacle.
+- Decide whether to allow a `break` or `continue` whose whole loop is selected.

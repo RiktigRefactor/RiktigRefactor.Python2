@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "Python 2.7 §4.1.1 Interaction with dynamic features",
+    "Python 2.7 §2.4.1 String literals"
+  ],
+  "refuse": "locals-in-function",
+  "naiveShouldFail": true
+}

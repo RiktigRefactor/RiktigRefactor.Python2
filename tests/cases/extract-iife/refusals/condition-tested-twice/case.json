@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "Python 2.7 §5.10 Boolean operations",
+    "Python 2.7 §7.1 The if statement"
+  ],
+  "refuse": "truth-test-count-changes",
+  "naiveShouldFail": true
+}

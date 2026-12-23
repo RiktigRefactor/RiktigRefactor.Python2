@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "Python 2.7 §5.12 Lambdas",
+    "Python 2.7 §7.3 The for statement"
+  ],
+  "refuse": "closure-captures-variable",
+  "naiveShouldFail": true
+}

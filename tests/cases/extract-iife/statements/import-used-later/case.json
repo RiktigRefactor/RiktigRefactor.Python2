@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "Python 2.7 §6.12 The import statement",
+    "Python 2.7 §4.1 Naming and binding"
+  ],
+  "naiveShouldFail": true
+}

@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "Python 2.7 §5.13 Expression lists",
+    "Python 2.7 §5.9.3 Identity comparisons"
+  ],
+  "refuse": "constant-expression",
+  "naiveShouldFail": true
+}

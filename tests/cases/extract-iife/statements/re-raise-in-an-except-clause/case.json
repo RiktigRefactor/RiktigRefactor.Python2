@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "Python 2.7 §6.9 The raise statement",
+    "Python 2.7 §7.4 The try statement"
+  ],
+  "notes": "A bare raise in a called function sees the exception that its caller handles."
+}

@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "Python 2.7 §7.3 The for statement",
+    "Python 2.7 §6.2 Assignment statements"
+  ],
+  "naiveShouldFail": true
+}

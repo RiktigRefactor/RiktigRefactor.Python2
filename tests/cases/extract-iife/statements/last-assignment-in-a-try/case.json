@@ -1,0 +1,8 @@
+{
+  "spec": [
+    "Python 2.7 §7.4 The try statement",
+    "Python 2.7 §4.2 Exceptions"
+  ],
+  "naiveShouldFail": true,
+  "notes": "If int raises, value keeps its old value with and without the function; nothing reads text later."
+}

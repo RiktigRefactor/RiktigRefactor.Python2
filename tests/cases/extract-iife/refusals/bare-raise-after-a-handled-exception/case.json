@@ -1,0 +1,9 @@
+{
+  "spec": [
+    "Python 2.7 §6.9 The raise statement",
+    "Python 2.7 §4.2 Exceptions"
+  ],
+  "refuse": "exception-state-visible",
+  "naiveShouldFail": true,
+  "notes": "In Python 2 a bare raise raises the last handled exception, which here is the inner one."
+}

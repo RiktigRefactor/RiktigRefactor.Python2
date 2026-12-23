@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "Python 2.7 §7.6 Function definitions",
+    "Python 2.7 §6.2 Assignment statements"
+  ],
+  "naiveShouldFail": true
+}
