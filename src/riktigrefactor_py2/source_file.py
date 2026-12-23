@@ -79,6 +79,12 @@ class SourceFile:
         text = self.text[:start] + new_text + self.text[end:]
         return self.byte_order_mark + text.encode(self.encoding)
 
+    def with_edits(self, edits: list[TextEdit]) -> bytes:
+        text = self.text
+        for edit in sorted(edits, key=lambda edit: edit.start, reverse=True):
+            text = text[: self.offset_of(edit.start)] + edit.new_text + text[self.offset_of(edit.end) :]
+        return self.byte_order_mark + text.encode(self.encoding)
+
     def edit(self, start: int, end: int, new_text: str) -> TextEdit:
         return TextEdit(self.position_of(start), self.position_of(end), new_text)
 

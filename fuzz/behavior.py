@@ -224,15 +224,15 @@ def check_program(seed: int, attempts: int) -> tuple[Counter, list[str]]:
     results = []
     for start, end in places(file, random.Random(seed), attempts):
         try:
-            edit = extract_iife(file, file.position_of(start), file.position_of(end), python27)
+            edits = extract_iife(file, file.position_of(start), file.position_of(end), python27)
         except RefusalError as refusal:
             counts[refusal.code] += 1
             if refusal.code == "internal-verification-failed":
                 results.append(None)
                 print(f"seed {seed}: {refusal.message}\n{file.text[start:end]}\n")
             continue
-        counts["refactored lambda" if edit.new_text.startswith("(") else "refactored def"] += 1
-        results.append(file.with_replacement(file.offset_of(edit.start), file.offset_of(edit.end), edit.new_text).decode())
+        counts["refactored lambda" if edits[0].new_text.startswith("(") else "refactored def"] += 1
+        results.append(file.with_edits(edits).decode())
     programs = [file.text, *(result for result in results if result)]
     completed = subprocess.run([python27.path, "-c", RUNNER], input=json.dumps(programs).encode(), capture_output=True)
     if completed.returncode:

@@ -32,7 +32,7 @@ class Flow:
     results: list[str]
 
 
-def extract_iife(file: SourceFile, start: Position, end: Position, python27: Python27) -> TextEdit:
+def extract_iife(file: SourceFile, start: Position, end: Position, python27: Python27) -> list[TextEdit]:
     selection = selection_at(file, start, end, python27)
     variables = Variables(file.tree)
     refuse_unsafe_module(file, variables)
@@ -41,23 +41,21 @@ def extract_iife(file: SourceFile, start: Position, end: Position, python27: Pyt
     return _extract_statements(selection, variables, python27)
 
 
-def _extract_expression(selection: SelectedExpression, variables: Variables, python27: Python27) -> TextEdit:
+def _extract_expression(selection: SelectedExpression, variables: Variables, python27: Python27) -> list[TextEdit]:
     file, expression = selection.file, selection.expression
     flow = flow_of_expression(selection, variables)
-    refuse_constant(file, expression)
-    refuse_changed_truth_tests(file, expression)
     names = ", ".join(flow.parameters)
     body = file.text[selection.start : selection.end]
-    if expression.kind in {"Tuple", "GeneratorExp"} and not _is_in_parentheses(selection):
+    if expression.kind in {"Tuple", "GeneratorExp"} and not is_in_parentheses(selection):
         body = f"({body})"
     header = f"lambda {names}:" if names else "lambda:"
     new_text = f"({header} {body})({names})"
     result = file.with_replacement(selection.start, selection.end, new_text)
     verify_expression(file, expression, result, flow.parameters, python27)
-    return file.edit(selection.start, selection.end, new_text)
+    return [file.edit(selection.start, selection.end, new_text)]
 
 
-def _extract_statements(selection: SelectedStatements, variables: Variables, python27: Python27) -> TextEdit:
+def _extract_statements(selection: SelectedStatements, variables: Variables, python27: Python27) -> list[TextEdit]:
     file = selection.file
     flow = flow_of_statements(selection, variables)
     name = _unused_function_name(file)
@@ -76,11 +74,11 @@ def _extract_statements(selection: SelectedStatements, variables: Variables, pyt
     new_text = line_break.join(lines)
 
     start = file.line_starts[first_line - 1]
-    end = start + len("".join(map(file.line_text, range(first_line, last_line + 1))).rstrip("\r\n"))
+    end = end_of_line(file, last_line)
     verify_statements(
         file, selection.statements, file.with_replacement(start, end, new_text), name, flow.parameters, flow.results, python27
     )
-    return file.edit(start, end, new_text)
+    return [file.edit(start, end, new_text)]
 
 
 def flow_of_expression(selection: SelectedExpression, variables: Variables) -> Flow:
@@ -96,6 +94,8 @@ def flow_of_expression(selection: SelectedExpression, variables: Variables) -> F
         if use.owner is function and use.variable not in assigned:
             raise _possibly_unbound(file, use)
         parameters.setdefault(use.variable, use.node["id"])
+    refuse_constant(file, expression)
+    refuse_changed_truth_tests(file, expression)
     return _checked_flow(file, expression, Flow(list(parameters.values()), []))
 
 
@@ -292,7 +292,12 @@ def _assigns_in_its_last_step(statement: Node) -> bool:
     return all(target.kind == "Name" for target in targets)
 
 
-def _is_in_parentheses(selection: SelectedExpression) -> bool:
+def end_of_line(file: SourceFile, line: int) -> int:
+    """Leaves out the line break."""
+    return file.line_starts[line - 1] + len(file.line_text(line).rstrip("\r\n"))
+
+
+def is_in_parentheses(selection: SelectedExpression) -> bool:
     depth = 0
     text = selection.file.text
     for token in selection.file.tokens:

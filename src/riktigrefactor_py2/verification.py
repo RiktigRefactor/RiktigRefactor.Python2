@@ -12,8 +12,8 @@ from riktigrefactor_py2.syntax_tree import Node, is_same_code, scope_of
 
 def verify_expression(file: SourceFile, expression: Node, result: bytes, parameters: list[str], python27: Python27) -> None:
     tree = _parsed(result, python27)
-    call = _only_difference(file.tree, tree, [expression])
-    _require(isinstance(call, Node) and call.kind == "Call", "the call is missing.")
+    [call] = _only_difference(file.tree, tree, [expression])
+    _require(call.kind == "Call", "the call is missing.")
     function = call["func"]
     _require(function.kind == "Lambda" and is_same_code(function["body"], expression), "the selected code changed.")
     _check_call(call, function, parameters)
@@ -31,7 +31,7 @@ def verify_statements(
 ) -> None:
     tree = _parsed(result, python27)
     replacement = _only_difference(file.tree, tree, statements)
-    _require(isinstance(replacement, list) and len(replacement) == 2, "the new function or its call is missing.")
+    _require(len(replacement) == 2, "the new function or its call is missing.")
     function, use = replacement
     _require(function.kind == "FunctionDef" and function["id"] == name and not function["decorator_list"], "no function.")
     body = function["body"]
@@ -43,9 +43,8 @@ def verify_statements(
     else:
         _require(use.kind == "Expr", "the call is missing.")
     _require(is_same_code(body, statements), "the selected code changed.")
-    call = use["value"]
-    _require(call.kind == "Call" and call["func"].kind == "Name" and call["func"]["id"] == name, "the call is missing.")
-    _check_call(call, function, parameters)
+    _check_call_of_name(use["value"], name)
+    _check_call(use["value"], function, parameters)
     _check_names(file.tree, tree, statements, function, name)
 
 
@@ -61,19 +60,19 @@ def _require(condition: bool, message: str) -> None:
         raise verification_failed(message)
 
 
-def _only_difference(original: Any, result: Any, selected: list[Node]) -> Any:
+def _only_difference(original: Any, result: Any, selected: list[Node]) -> list[Node]:
     """What `result` has in the place of `selected`; everything else must be the same."""
     found = []
 
     def compare(old: Any, new: Any) -> None:
         if old is selected[0]:
-            found.append(new)
+            found.append([new])
         elif isinstance(old, Node) and isinstance(new, Node) and old.kind == new.kind and old.fields.keys() == new.fields.keys():
             for field in old.fields:
                 compare(old[field], new[field])
         elif isinstance(old, list) and isinstance(new, list):
             start = next((index for index, item in enumerate(old) if item is selected[0]), None)
-            if start is not None and len(new) != len(old) - len(selected) + 1:
+            if start is not None:
                 after = len(old) - start - len(selected)
                 found.append(new[start : len(new) - after])
                 old, new = old[:start] + old[start + len(selected) :], new[:start] + new[len(new) - after :]
@@ -96,6 +95,10 @@ def _spellings(names: list[Node], context: str) -> list[str]:
 def _check_result_list(value: Node, results: list[str], context: str) -> None:
     names = value["elts"] if value.kind == "Tuple" else [value]
     _require(_spellings(names, context) == results, "the wrong variables are returned.")
+
+
+def _check_call_of_name(call: Node, name: str) -> None:
+    _require(call.kind == "Call" and call["func"].kind == "Name" and call["func"]["id"] == name, "the call is missing.")
 
 
 def _check_call(call: Node, function: Node, parameters: list[str]) -> None:

@@ -57,8 +57,7 @@ def test_case(case: Path, tmp_path: Path, python27: Python27) -> None:
         assert refusal.value.code == metadata["refuse"], refusal.value.message
         return
 
-    edit = extract_iife(file, *selection, python27)
-    result = file.with_replacement(file.offset_of(edit.start), file.offset_of(edit.end), edit.new_text)
+    result = file.with_edits(extract_iife(file, *selection, python27))
     after = run_program(result, tmp_path, python27)
     assert after.returncode == 0, f"the refactored program fails (a correctness bug):\n{after.stderr.decode()}"
     assert after.stdout == before.stdout

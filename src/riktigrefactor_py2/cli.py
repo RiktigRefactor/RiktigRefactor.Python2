@@ -31,16 +31,17 @@ def main(arguments: Sequence[str] | None = None) -> int:
     path = (root / options.file).resolve()
     name = path.relative_to(root).as_posix() if path.is_relative_to(root) else options.file
     try:
-        file, edit = _refactor(options, root, path)
+        file, edits = _refactor(options, root, path)
     except RefusalError as refusal:
         return _report_refusal(refusal, root, name, options.json)
     except RecursionError:
         too_deep = RefusalError("syntax-not-supported", "The code is nested too deeply.")
         return _report_refusal(too_deep, root, name, options.json)
 
-    result = file.with_replacement(file.offset_of(edit.start), file.offset_of(edit.end), edit.new_text)
+    result = file.with_edits(edits)
     if options.json:
-        _print_json({"status": "success", "workspaceRoot": str(root), "edits": [edit.to_json(name)], "warnings": []})
+        changes = [edit.to_json(name) for edit in edits]
+        _print_json({"status": "success", "workspaceRoot": str(root), "edits": changes, "warnings": []})
     else:
         sys.stdout.write(_diff(path.read_bytes(), result, file.encoding, name))
     if options.apply:
@@ -48,7 +49,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
     return 0
 
 
-def _refactor(options: argparse.Namespace, root: Path, path: Path) -> tuple[SourceFile, TextEdit]:
+def _refactor(options: argparse.Namespace, root: Path, path: Path) -> tuple[SourceFile, list[TextEdit]]:
     if not path.is_file() or not path.is_relative_to(root):
         raise RefusalError("file-not-found", f"{options.file} is not a file in {root}.")
     python27 = Python27(options.python2)
