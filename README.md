@@ -13,6 +13,7 @@ Use [RiktigRefactor.Python](https://github.com/RiktigRefactor/RiktigRefactor.Pyt
 | [Extract Variable](docs/extract-variable.md) | In development |
 
 See [Safe Python 2 to 3 migration](docs/safe-2-to-3-migration.md) for how these help move code to Python 3.
+[Hazards](docs/hazards.md) answers the specification's list of ways a refactoring can change behavior.
 
 ## Use
 

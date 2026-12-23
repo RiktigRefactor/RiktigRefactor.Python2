@@ -54,3 +54,4 @@ Besides the [limitations of Extract Non-capturing Lambda / IIFE](extract-iife.md
 - A daemon thread, or a module that is deleted from `sys.modules`, could call the code when the function is gone.
   So could code that runs at exit in an installed package, or in a file that is not Python.
 - `execfile` with separate globals and locals defines functions that cannot find each other.
+- A Python script without a suffix or a `#!python` line is read as a text file, not as Python.
