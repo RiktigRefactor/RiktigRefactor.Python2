@@ -13,13 +13,17 @@ import json
 import random
 import re
 import subprocess
+import tempfile
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
 
 from riktigrefactor_py2.extract_iife import extract_iife
+from riktigrefactor_py2.extract_method import extract_method
 from riktigrefactor_py2.function_body_syntax import ALLOWED_STATEMENTS
 from riktigrefactor_py2.interpreter import Python27
-from riktigrefactor_py2.protocol import RefusalError
+from riktigrefactor_py2.new_name import Workspace
+from riktigrefactor_py2.protocol import Position, RefusalError, TextEdit
 from riktigrefactor_py2.source_file import SourceFile, Token, parsed
 from riktigrefactor_py2.syntax_tree import Node
 
@@ -41,6 +45,9 @@ def seen():
 def call(function, *arguments):
     try: return function(*arguments)
     except (TypeError, IndexError): return 0
+def call_at_once(function):
+    call(function, None, 1, (2, 3))
+    return function
 KEPT = []
 def keep(function):
     KEPT.append(function)
@@ -86,16 +93,18 @@ ADDRESS = re.compile(r" at 0x[0-9a-f]+")
 
 
 class ProgramWriter:
-    VARIABLES = ("a", "b", "c", "d", "__p")
-
     def __init__(self, seed: int):
         self.random = random.Random(seed)
+        self.private = self.choose("__p", "p")
+        self.variables = ("a", "b", "c", "d", self.private)
 
     def program(self) -> str:
-        lines = [PRELUDE, "class K:"]
+        lines = [PRELUDE, self.choose("class K:", "class K(object):")]
+        if self.random.random() < 0.3:
+            lines.append("    @call_at_once")
         lines.append("    def m0(self, a, (b, c)):")
         if self.random.random() < 0.9:
-            lines.append("        d = N(4); __p = 5")
+            lines.append(f"        d = N(4); {self.private} = 5")
         lines += (
             self.block(2, 3, in_loop=False)
             + self.block(2, 3, in_loop=False)
@@ -109,7 +118,7 @@ class ProgramWriter:
         return self.random.choice(options)
 
     def variable(self) -> str:
-        return self.random.choice(self.VARIABLES)
+        return self.random.choice(self.variables)
 
     def value(self, depth: int = 2) -> str:
         v, w = self.variable(), self.variable()
@@ -165,7 +174,7 @@ class ProgramWriter:
 
 def places(file: SourceFile, chosen: random.Random, count: int) -> list[tuple[int, int]]:
     """Runs of statements, and names, bracketed expressions, and calls."""
-    first_line = file.line_of(file.text.index("class K:")) + 1
+    first_line = file.line_of(file.text.index("class K")) + 1
     runs = []
     for node in file.tree.walk():
         for block in node.fields.values():
@@ -207,6 +216,14 @@ def _end_of_brackets(file: SourceFile, tokens: list[Token], index: int) -> int |
     return None
 
 
+def extract_method_in_empty_workspace(file: SourceFile, start: Position, end: Position, python27: Python27) -> list[TextEdit]:
+    with tempfile.TemporaryDirectory() as directory:
+        return extract_method(file, start, end, "moved", Workspace(Path(directory), Path(directory, "program.py")), python27)
+
+
+REFACTORINGS = {"extract-iife": extract_iife, "extract-method": extract_method_in_empty_workspace}
+
+
 def random_program(seed: int, python27: Python27) -> SourceFile:
     """Some of what the writer writes does not compile, such as `del` of a variable that an inner function uses."""
     writer = ProgramWriter(seed)
@@ -223,16 +240,17 @@ def check_program(seed: int, attempts: int) -> tuple[Counter, list[str]]:
     file = random_program(seed, python27)
     results = []
     for start, end in places(file, random.Random(seed), attempts):
-        try:
-            edits = extract_iife(file, file.position_of(start), file.position_of(end), python27)
-        except RefusalError as refusal:
-            counts[refusal.code] += 1
-            if refusal.code == "internal-verification-failed":
-                results.append(None)
-                print(f"seed {seed}: {refusal.message}\n{file.text[start:end]}\n")
-            continue
-        counts["refactored lambda" if edits[0].new_text.startswith("(") else "refactored def"] += 1
-        results.append(file.with_edits(edits).decode())
+        for refactoring, refactor in REFACTORINGS.items():
+            try:
+                edits = refactor(file, file.position_of(start), file.position_of(end), python27)
+            except RefusalError as refusal:
+                counts[f"{refactoring}: {refusal.code}"] += 1
+                if refusal.code == "internal-verification-failed":
+                    results.append(None)
+                    print(f"seed {seed}: {refusal.message}\n{file.text[start:end]}\n")
+                continue
+            counts[f"{refactoring}: refactored"] += 1
+            results.append(file.with_edits(edits).decode())
     programs = [file.text, *(result for result in results if result)]
     completed = subprocess.run([python27.path, "-c", RUNNER], input=json.dumps(programs).encode(), capture_output=True)
     if completed.returncode:
