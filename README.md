@@ -12,6 +12,8 @@ Use [RiktigRefactor.Python](https://github.com/RiktigRefactor/RiktigRefactor.Pyt
 | [Extract Method](docs/extract-method.md) | In development |
 | [Extract Variable](docs/extract-variable.md) | In development |
 
+See [Safe Python 2 to 3 migration](docs/safe-2-to-3-migration.md) for how these help move code to Python 3.
+
 ## Use
 
 The tool runs on Python 3.10 or later, and needs CPython 2.7.18 to read your code.
