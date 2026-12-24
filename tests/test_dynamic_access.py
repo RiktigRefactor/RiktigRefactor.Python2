@@ -10,12 +10,13 @@ from riktigrefactor_py2.extract_iife import extract_iife
 from riktigrefactor_py2.extract_method import extract_method
 from riktigrefactor_py2.extract_variable import extract_variable
 from riktigrefactor_py2.interpreter import Python27
-from riktigrefactor_py2.protocol import Position, RefusalError
+from riktigrefactor_py2.protocol import RefusalError
 from riktigrefactor_py2.source_file import parsed
 from riktigrefactor_py2.workspace import Workspace
 
 ORDER = "def total(price, qty):\n    cost = price * qty\n    return cost\n"
-SELECTION = Position(2, 12), Position(2, 23)
+ORDER_THAT_NAMES_OTHER = "import other\ndef total(price, qty):\n    cost = price * qty\n    return other.other(cost, qty)\n"
+SELECTED = "price * qty"
 OTHER = """\
 import gc, imp, importlib, inspect, os, sys, traceback, types, weakref
 def other(x, f):
@@ -30,11 +31,13 @@ def refusals(tmp_path: Path, python27: Python27, order: str, other: str, other_n
     path.write_text(order, newline="\n")
     (tmp_path / other_name).write_text(other, newline="\n")
     file, workspace = parsed(python27, path.read_bytes()), Workspace(tmp_path, path)
+    start = order.index(SELECTED)
+    selection = file.position_of(start), file.position_of(start + len(SELECTED))
     codes: list[str | None] = []
     for refactor in (
-        lambda: extract_iife(file, *SELECTION, workspace, python27),
-        lambda: extract_method(file, *SELECTION, "moved", workspace, python27),
-        lambda: extract_variable(file, *SELECTION, "moved", workspace, python27),
+        lambda: extract_iife(file, *selection, workspace, python27),
+        lambda: extract_method(file, *selection, "moved", workspace, python27),
+        lambda: extract_variable(file, *selection, "moved", workspace, python27),
     ):
         try:
             refactor()
@@ -84,7 +87,7 @@ def refusals(tmp_path: Path, python27: Python27, order: str, other: str, other_n
         ("globals()", None, None, None),
     ],
 )
-def test_code_in_another_file(
+def test_code_that_the_function_names(
     tmp_path: Path,
     python27: Python27,
     code: str,
@@ -93,7 +96,24 @@ def test_code_in_another_file(
     extract_variable: str | None,
 ) -> None:
     expected = [extract_iife, extract_method, extract_variable]
-    assert refusals(tmp_path, python27, ORDER, OTHER.format(code)) == expected
+    assert refusals(tmp_path, python27, ORDER_THAT_NAMES_OTHER, OTHER.format(code)) == expected
+
+
+@pytest.mark.parametrize(
+    ("code", "extract_method"),
+    [
+        ("sys.exc_info()", FRAMES),
+        ("sys._getframe()", FRAMES),
+        ("getattr(x, 'f_locals')", FRAMES),
+        ("eval(x)", DYNAMIC),
+        ("sys.modules", DYNAMIC),
+        ("f.func_globals", DYNAMIC),
+        ("vars(os)", DYNAMIC),
+        ("__import__(x), x.__dict__", DYNAMIC),
+    ],
+)
+def test_code_that_the_function_does_not_name(tmp_path: Path, python27: Python27, code: str, extract_method: str | None) -> None:
+    assert refusals(tmp_path, python27, ORDER, OTHER.format(code)) == [None, extract_method, None]
 
 
 @pytest.mark.parametrize("code", ["globals()", "locals()", "vars(x)"])
@@ -105,7 +125,7 @@ def test_code_that_only_matters_in_the_same_file(tmp_path: Path, python27: Pytho
     ("code", "expected"),
     [
         ("print(f'{x}')", [None, None, None]),
-        ("print(f'{sys.exc_info()}')", [None, FRAMES, FRAMES]),
+        ("print(f'{sys.exc_info()}')", [None, FRAMES, None]),
         ("print(f'{eval(x)}')", [None, DYNAMIC, None]),
     ],
 )

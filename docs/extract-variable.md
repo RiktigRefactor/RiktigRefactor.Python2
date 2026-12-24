@@ -60,9 +60,10 @@ The tool refuses when:
 
 - the function uses `locals`, `vars`, `eval`, `exec`, `execfile`, `input`, `compile`, `import *`, or `dir` without an argument;
 - a Python file of the workspace uses one of the builtins among these as a value;
-- a Python file of the workspace uses stack frames, tracebacks, or closures: `sys._getframe`, `sys.exc_info`, `inspect.stack`, `f_locals`, `tb_frame`, `gc.get_objects`, and the like.
+- the function, or a function or class that it names, directly or through others in any Python file of the workspace, uses stack frames, tracebacks, or closures: `sys._getframe`, `sys.exc_info`, `inspect.stack`, `f_locals`, `tb_frame`, `gc.get_objects`, and the like.
+  A function inside another one counts as part of it.
 
-RiktigRefactor.Python refuses the same for Python 3.
+RiktigRefactor.Python refuses the last of these for the whole workspace, for Python 3.
 
 ## Why behavior is preserved
 
@@ -90,5 +91,7 @@ RiktigRefactor.Python refuses the same for Python 3.
   In `open(path, "w").write(text)`, extracting `open(path, "w")` leaves the text unwritten until then.
 - Code outside the workspace that assigns a global variable is not noticed, and neither is a string that names one, as in `mock.patch("order.show")`, or a builtin that is replaced through a dictionary, as in `__builtins__[name] = value`.
 - Line numbers change.
+- Code that reads the variables of the function through a stack frame or a traceback also sees the new one.
+  Only names are followed from the function, so the tool does not notice a method that does so, as in `report.names()`, a caller of the function that catches its exception, or a file that CPython 2.7 cannot compile.
 - Code that finds `eval`, `locals`, or a stack frame by a computed name is not noticed.
 - Only the selected occurrence is replaced.

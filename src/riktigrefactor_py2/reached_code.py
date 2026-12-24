@@ -42,7 +42,7 @@ class ReachedCode:
                     waiting.append(definition)
 
     def _definitions_named_in(self, code: Node, follows_self: bool) -> Iterator[Node]:
-        *_, tree = (code, *code.ancestors())
+        tree = _tree_of(code)
         imports = self._imports_of(tree)
         for node in code.walk():
             if node.kind not in {"Name", "Attribute"} or node["ctx"] != "Load":
@@ -55,6 +55,9 @@ class ReachedCode:
                 yield from self._definitions_in(tree).get((node["variable"], owner), [])
             elif follows_self:
                 yield from _method_of_the_same_class(node)
+
+    def imports_around(self, code: Node) -> ImportedNames:
+        return self._imports_of(_tree_of(code))
 
     def _imports_of(self, tree: Node) -> ImportedNames:
         return self._workspace.once(("imports", tree), lambda: ImportedNames(tree))
@@ -88,6 +91,11 @@ class ReachedCode:
             passed_on = self._imports_of(tree).path_of_global(name)
             if passed_on is not None:
                 yield from self._definitions_in_other_files(passed_on, already | {path})
+
+
+def _tree_of(code: Node) -> Node:
+    *_, tree = (code, *code.ancestors())
+    return tree
 
 
 def _owner_of_definition(definition: Node) -> Node | None:

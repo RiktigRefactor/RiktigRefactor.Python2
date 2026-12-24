@@ -34,9 +34,23 @@ class ProgramAccess:
         """By the name of the file, which is None for the edited file."""
         return [(None, self.here), *dynamic_access_elsewhere(self.workspace, self.python27)]
 
+    def reached_from_function_around(self, selected: Node) -> list[DynamicAccess]:
+        """Of the outermost function around the selection, and of each function or class that it leads to by name."""
+        codes = self.reached_code.reached_from([outermost_function_around(selected)])
+        return [self.workspace.once(("dynamic access", code), lambda code=code: self._access_in(code)) for code in codes]
+
+    def _access_in(self, code: Node) -> DynamicAccess:
+        return dynamic_access_in(code, self.reached_code.imports_around(code))
+
     def refusal(self, name: str | None, use: Use, consequence: str) -> RefusalError:
         position = self.file.start_of(use.node) if name is None else None
         return RefusalError(use.code, f"{name or 'The file'} {use.description}; {consequence}.", position)
+
+    def refusal_of_reached(self, use: Use, selected: Node, consequence: str) -> RefusalError:
+        """At the use when it is in the edited file, and otherwise at the selection."""
+        is_here = use.node is not None and self.file.tree in use.node.ancestors()
+        message = f"The function around the selection, or code that it names, {use.description}; {consequence}."
+        return RefusalError(use.code, message, self.file.start_of(use.node if is_here else selected))
 
 
 def refuse_mixed_indentation(file: SourceFile) -> None:
@@ -65,6 +79,12 @@ def refuse_frames_everywhere(program: ProgramAccess) -> None:
     for name, access in program.everywhere():
         for use in access.gives_frames:
             raise program.refusal(name, use, "it could see the new name")
+
+
+def refuse_frames_reached_from_function_around(program: ProgramAccess, selected: Node) -> None:
+    for access in program.reached_from_function_around(selected):
+        for use in access.gives_frames:
+            raise program.refusal_of_reached(use, selected, "it could see the new name")
 
 
 def refuse_frame_inspection_reached_from(program: ProgramAccess, selected: list[Node]) -> None:

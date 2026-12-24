@@ -20,7 +20,7 @@ Codes are stable; messages may change.
 | `expression-is-assignment-target` | The selected expression is assigned to or deleted. |
 | `file-not-found` | The file is not in the workspace. |
 | `file-not-parseable` | CPython 2.7 cannot compile the file. |
-| `frame-inspection` | The selection can call code that reads `f_locals`; for Extract Method and Extract Variable, a Python file of the workspace uses stack frames, tracebacks, or closures. |
+| `frame-inspection` | The selection can call code that reads `f_locals`; for Extract Variable, the function or code that it names uses stack frames, tracebacks, or closures; for Extract Method, a Python file of the workspace does. |
 | `function-name-has-a-role` | Python or a test framework looks up functions with such a name. |
 | `function-name-taken` | The name is a builtin, or the file or a submodule has it, or another file of the workspace may use it to look something up in the module. |
 | `global-write` | The selection has a `global` declaration, or assigns a variable declared `global`. |

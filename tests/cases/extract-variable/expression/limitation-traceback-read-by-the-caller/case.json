@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "subtotal"
+  },
+  "spec": [
+    "Python 2.7 §3.2 The standard type hierarchy"
+  ],
+  "notes": "Documents a limitation (docs/extract-variable.md#limitations): code that calls the function, and that the function does not name, can read its variables from the traceback of an exception. The program only uses that price is among them."
+}

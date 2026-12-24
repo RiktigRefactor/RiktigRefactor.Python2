@@ -136,10 +136,11 @@ def dynamic_access_in_text(text: str) -> DynamicAccess:
     return found
 
 
-def dynamic_access_in(tree: Node) -> DynamicAccess:
+def dynamic_access_in(code: Node, imports: ImportedNames | None = None) -> DynamicAccess:
+    """Of a whole file, or with the imports of its file, of a part of one."""
     found = DynamicAccess()
-    imports = ImportedNames(tree)
-    for node in tree.walk():
+    imports = imports or ImportedNames(code)
+    for node in code.walk():
         _note_builtin(found, node, imports)
         _note_attribute_or_string(found, node)
         _note_module(found, node, imports)

@@ -18,7 +18,7 @@ from riktigrefactor_py2.unsafe_code import (
     ProgramAccess,
     refuse_builtins_as_values,
     refuse_code_that_lists,
-    refuse_frames_everywhere,
+    refuse_frames_reached_from_function_around,
     refuse_mixed_indentation,
     refuse_names_added_at_run_time,
 )
@@ -41,7 +41,7 @@ def extract_variable(
     refuse_builtins_as_values(program)
     refuse_names_added_at_run_time(file, expression)
     refuse_code_that_lists(file, function)
-    refuse_frames_everywhere(program)
+    refuse_frames_reached_from_function_around(program, expression)
     refuse_unsupported_syntax(file, [expression])
     refuse_changed_truth_tests(file, expression)
     refuse_part_of_constant(file, expression)
