@@ -37,7 +37,6 @@ from riktigrefactor_py2.workspace import Workspace
 
 READS_GLOBALS = {"globals": "dynamic-access-possible"}
 MOST_ARGUMENTS_IN_PYTHON_27 = 255
-CATCHES_EXCEPTIONS = {"TryExcept", "TryFinally", "With"}
 
 
 @dataclass(frozen=True)
@@ -172,8 +171,9 @@ def flow_of_statements(selection: SelectedStatements, variables: Variables, prog
             continue
         if use.owner is function and use.variable in bound_here:
             reads_old_value = use.reads and use.variable not in states.at(use.node, function)
-            may_keep_old_value = use.variable in read_later and not nothing_runs_after and use.variable not in assigned_after
-            if reads_old_value or may_keep_old_value:
+            may_keep_old_value = not nothing_runs_after and use.variable not in assigned_after
+            is_kept = use.variable in read_later or use.variable in assigned_before
+            if reads_old_value or (may_keep_old_value and is_kept):
                 if use.variable not in assigned_before:
                     raise _possibly_unbound(file, use)
                 parameters.setdefault(use.variable, spelling)
@@ -345,8 +345,7 @@ def _function_ends_after(statement: Node, function: Node) -> bool:
 
 
 def _refuse_lost_writes(file: SourceFile, statements: list[Node], function: Node, read_later: set[str]) -> None:
-    catchers = [node for node in statements[0].ancestors() if node.kind in CATCHES_EXCEPTIONS and scope_of(node) is function]
-    if not catchers or not read_later:
+    if not read_later or not _code_runs_after_an_exception(statements, function):
         return
     *earlier, last = statements
     early_writes = {
@@ -362,6 +361,38 @@ def _refuse_lost_writes(file: SourceFile, statements: list[Node], function: Node
             "after the exception is caught may read it.",
             file.start_of(statements[0]),
         )
+
+
+def _code_runs_after_an_exception(statements: list[Node], function: Node) -> bool:
+    """Whether code of the function that can read a variable may run after the selection raised."""
+    child = statements[0]
+    for node in child.ancestors():
+        if node is function:
+            return False
+        if node.kind == "With":
+            return True  # The context manager may swallow the exception.
+        if node.kind in {"TryExcept", "TryFinally"} and any(child is statement for statement in node["body"]):
+            is_harmless = node.kind == "TryExcept" and all(_leaves_at_once(handler, statements) for handler in node["handlers"])
+            if not is_harmless:
+                return True
+        child = node
+    return False
+
+
+def _leaves_at_once(handler: Node, statements: list[Node]) -> bool:
+    """Whether the `except` clause only returns or raises, without a variable that the selection changes."""
+    changed = {
+        node["variable"]
+        for statement in statements
+        for node in statement.walk()
+        if "variable" in node.fields and not (node.kind == "Name" and node["ctx"] == "Load")
+    }
+    [first, *others] = handler["body"]
+    return (
+        not others
+        and first.kind in {"Return", "Raise"}
+        and not any(node.fields.get("variable") in changed for node in handler.walk())
+    )
 
 
 def _assigns_in_its_last_step(statement: Node) -> bool:

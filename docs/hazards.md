@@ -141,8 +141,8 @@ The answers of this repo to the specification's [hazard list](https://github.com
 
 - `with` statements: **Preserved.** A `with` moves whole, and the new function returns at once after it.
 - IIFE: **Preserved** for a variable that is certainly assigned: it is returned, so its object lives as long as before.
-  Case: `extract-iife/statements/file-stays-open-until-the-function-ends`.
-  An object held only by a variable that may be unassigned, such as the variable of a `for`, is freed when the new function returns: a [limitation](extract-iife.md#limitations).
+  Cases: `extract-iife/statements/file-stays-open-until-the-function-ends`, `object-of-a-variable-that-may-be-assigned-again-lives-on`.
+  An object held only by a variable that may be unassigned at the end of the selection and before it, such as the variable of a `for`, is freed when the new function returns: a [limitation](extract-iife.md#limitations).
 - Variable: a [limitation](extract-variable.md#limitations): the new variable keeps the value alive until the function ends.
   The specification lets Extract Variable document this.
 
@@ -164,7 +164,7 @@ The answers of this repo to the specification's [hazard list](https://github.com
   `refuse_visible_exception_state` refuses when code that follows, or a function that it names, reads an exception that the selection handled, which Python 2 keeps until the function returns.
   A method that reads it is a [limitation](extract-iife.md#limitations).
   A variable that may be unassigned is not passed (`_possibly_unbound`), so no `UnboundLocalError` is added or moved.
-  Cases: `extract-iife/refusals/write-lost-when-an-exception-is-caught`, `write-lost-when-with-swallows`, `handled-exception-stays-visible`, `helper-reads-a-handled-exception`, `exception-swallowed-by-with-stays-visible`, `bare-raise-after-a-handled-exception`, `unassigned-after-with-that-swallows`, `conditional-write-of-an-unassigned-variable`; `extract-iife/statements/re-raise-in-an-except-clause`, `handled-exception-that-nothing-reads`, `later-except-clause-reads-its-own-exception`, `limitation-method-reads-a-handled-exception`, `last-assignment-in-a-try`.
+  Cases: `extract-iife/refusals/write-lost-when-an-exception-is-caught`, `write-lost-when-with-swallows`, `write-lost-to-the-value-that-a-handler-returns`, `write-lost-to-an-outer-handler`, `handled-exception-stays-visible`, `helper-reads-a-handled-exception`, `exception-swallowed-by-with-stays-visible`, `bare-raise-after-a-handled-exception`, `unassigned-after-with-that-swallows`, `conditional-write-of-an-unassigned-variable`; `extract-iife/statements/re-raise-in-an-except-clause`, `handled-exception-that-nothing-reads`, `later-except-clause-reads-its-own-exception`, `limitation-method-reads-a-handled-exception`, `last-assignment-in-a-try`, `writes-before-handlers-that-only-return`, `writes-in-an-except-clause`.
 - Method: as IIFE, and a call of the new function cannot fail by itself: its name is refused unless it is free (H-1), and more than 255 arguments are refused (`_checked_flow`).
   Cases: `extract-method/refusals/name-is-a-global-that-may-be-missing`, `extract-method/statements/raises`.
 - Variable: **Preserved.** The assignment is in the same block, so the same handlers catch an exception, and it is raised at the same point of the effects by H-7.
