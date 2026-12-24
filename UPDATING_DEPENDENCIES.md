@@ -1,6 +1,6 @@
 # Updating dependencies
 
-Dependabot updates `requirements-dev.txt` and the GitHub Actions.
+Dependabot updates `requirements-dev.txt` and the GitHub Actions, and [a workflow](.github/workflows/dependabot-auto-merge.yml) merges its pull requests once every check has passed.
 These are updated by hand:
 
 - Python 3: its version in `.mise.toml`, then run `mise lock`.
