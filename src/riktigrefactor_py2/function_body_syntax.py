@@ -6,7 +6,7 @@ from collections.abc import Callable
 
 from riktigrefactor_py2.protocol import RefusalError
 from riktigrefactor_py2.source_file import SourceFile
-from riktigrefactor_py2.syntax_tree import Node
+from riktigrefactor_py2.syntax_tree import LOOPS, Node
 
 ALLOWED_EXPRESSIONS = {
     "BinOp", "UnaryOp", "BoolOp", "Compare", "IfExp",
@@ -29,8 +29,8 @@ SYNTAX_WITH_ITS_OWN_CODE = {
         "The selection is not the end of its function, and `return` would leave only the new function.",
     ),
     "Yield": ("yield-in-selection", "`yield` would make the new function a generator."),
-    "Break": ("break-in-selection", "`break` may belong to a loop outside the new function."),
-    "Continue": ("continue-in-selection", "`continue` may belong to a loop outside the new function."),
+    "Break": ("break-in-selection", "`break` would leave a loop outside the new function."),
+    "Continue": ("continue-in-selection", "`continue` would continue a loop outside the new function."),
     "Global": ("global-write", "A `global` declaration affects the whole function."),
     "Exec": ("exec-in-function", "`exec` can read or change local variables by name."),
 }
@@ -42,6 +42,8 @@ def refuse_unsupported_syntax(file: SourceFile, selected: list[Node], also_allow
         for node in root.walk():
             if node.kind in also_allowed:
                 continue
+            if node.kind in {"Break", "Continue"} and _loop_of(node).is_inside(selected):
+                continue
             if node.kind in SYNTAX_WITH_ITS_OWN_CODE:
                 code, message = SYNTAX_WITH_ITS_OWN_CODE[node.kind]
                 raise RefusalError(code, message, file.start_of(node), "Select code without it.")
@@ -51,6 +53,15 @@ def refuse_unsupported_syntax(file: SourceFile, selected: list[Node], also_allow
                 )
             if node.kind == "Name" and node["ctx"] == "Del":
                 raise RefusalError("deletes-variable", f"The selection deletes `{node['id']}`.", file.start_of(node))
+
+
+def _loop_of(jump: Node) -> Node:
+    child = jump
+    for node in jump.ancestors():
+        if node.kind in LOOPS and any(child is statement for statement in node["body"]):
+            return node
+        child = node
+    raise AssertionError("CPython compiles `break` and `continue` only in a loop")
 
 
 CONSTANT_SYNTAX = {

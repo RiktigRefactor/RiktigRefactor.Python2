@@ -4,10 +4,10 @@ Codes are stable; messages may change.
 
 | Code | Meaning |
 |---|---|
-| `break-in-selection` | The selection contains `break`. |
+| `break-in-selection` | The selection contains a `break` of a loop around it. |
 | `closure-captures-variable` | An inner function or generator expression shares a variable that may be assigned at another time. |
 | `constant-expression` | The selection is a constant, or for Extract Variable part of one, which CPython shares and may compute with the code around it. |
-| `continue-in-selection` | The selection contains `continue`. |
+| `continue-in-selection` | The selection contains a `continue` of a loop around it. |
 | `declaration-escapes` | Only the selection assigns a variable that the rest of the function uses, and the call would not assign it, so the rest would read a global variable. |
 | `deletes-variable` | The selection deletes a variable. |
 | `docstring-in-selection` | The first selected statement is a string. |
