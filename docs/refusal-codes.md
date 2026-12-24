@@ -22,7 +22,7 @@ Codes are stable; messages may change.
 | `file-not-parseable` | CPython 2.7 cannot compile the file. |
 | `frame-inspection` | The selection can call code that reads `f_locals`; for Extract Method and Extract Variable, a Python file of the workspace uses stack frames, tracebacks, or closures. |
 | `function-name-has-a-role` | Python or a test framework looks up functions with such a name. |
-| `function-name-taken` | The name is a builtin, or the file, another file of the workspace, or a submodule has it. |
+| `function-name-taken` | The name is a builtin, or the file or a submodule has it, or another file of the workspace may use it to look something up in the module. |
 | `global-write` | The selection has a `global` declaration, or assigns a variable declared `global`. |
 | `internal-verification-failed` | The result failed a check; this is a bug in the tool. |
 | `invalid-function-name` | The new name is not an identifier, or is a keyword. |
@@ -43,7 +43,7 @@ Codes are stable; messages may change.
 | `selection-at-module-level` | The selection is not in a function. |
 | `selection-in-class-body` | The selection is directly in a class body. |
 | `selection-pattern-mismatch` | The pattern does not describe the selected text. |
-| `star-import` | The function has `import *`, or for Extract Method the file. |
+| `star-import` | The function has `import *`; or for Extract Method, a star import may bind the new name in the file, or copy it to another file. |
 | `statement-not-supported` | No assignment can go before the statement around the selection, or the selection is in a part of it that is not supported. |
 | `syntax-not-supported` | The selection has syntax that is not on the allow-list, or the code is nested too deeply. |
 | `too-many-parameters` | The new function would need more than 255 arguments. |

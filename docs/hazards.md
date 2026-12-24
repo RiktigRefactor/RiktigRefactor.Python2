@@ -18,8 +18,8 @@ The answers of this repo to the specification's [hazard list](https://github.com
   `_refuse_moved_declaration` refuses when only the selection makes a name a local variable and the call would not assign it, because the rest of the function would read a global.
   Case: `extract-iife/refusals/selection-holds-the-only-assignment-of-a-variable`.
 - Method: **Refused.**
-  `refuse_unusable_name` and `refuse_name_used_in_workspace` refuse a name that the file or another file of the workspace spells, a builtin, and a keyword.
-  Cases: `extract-method/refusals/name-is-a-global`, `name-is-a-builtin`, `name-is-a-keyword`, `name-is-a-local-around-the-call`, `another-file-imports-the-name-if-it-exists`.
+  `refuse_unusable_name` and `refuse_name_used_in_workspace` refuse a name that the file spells or that another file reads from the module, a builtin, and a keyword; `refuse_star_imports` refuses a name that a star import may bind or copy.
+  Cases: `extract-method/refusals/name-is-a-global`, `name-is-a-builtin`, `name-is-a-keyword`, `name-is-a-local-around-the-call`, `another-file-imports-the-name-if-it-exists`, `another-file-star-imports-the-name`, `star-import-of-a-module-outside-the-workspace`.
 - Variable: **Refused.**
   `_refuse_unusable_name` refuses a name that the function or code nested in it uses, also as a global.
   Cases: `extract-variable/refusals/name-shadows-a-global`, `name-captured-by-an-inner-function`, `name-is-a-parameter`, `name-declared-global`, `name-is-a-keyword`.
@@ -77,8 +77,8 @@ The answers of this repo to the specification's [hazard list](https://github.com
 ### H-6: Names in strings
 
 - IIFE: **Cannot arise** beyond H-5: only `eval`, `locals`, and frames resolve the name of a local variable.
-- Method: **Refused.** `refuse_unusable_name` and `refuse_name_used_in_workspace` refuse a name that is a word of a string in a Python file, or `module.name` or `module:name` in a configuration file.
-  Cases: `extract-method/refusals/name-is-in-a-string`; `extract-method/names/mentioned-only-in-comments` shows what is allowed.
+- Method: **Refused.** `refuse_unusable_name` and `refuse_name_used_in_workspace` refuse a name in a string that is code or that also names the module, or `module.name` or `module:name` in a configuration file.
+  Cases: `extract-method/refusals/name-is-in-a-string`; `extract-method/names/mentioned-only-in-comments` and `in-a-sentence-of-a-string` show what is allowed.
 - Variable: **Refused**, as IIFE. Case: `extract-variable/refusals/locals-shows-the-new-variable`.
 - A name computed at run time is a [limitation](extract-method.md#limitations).
 

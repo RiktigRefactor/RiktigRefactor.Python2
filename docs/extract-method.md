@@ -28,15 +28,24 @@ The tool refuses rather than choose another name. The name must not be:
 
 - a keyword, a builtin, a name that starts with two underscores, or one like `_Order__price`;
 - one that unittest, nose, pytest, or IPython look up, such as `test_total` or `setUpModule`;
-- anywhere in the file outside comments, also as an attribute or a word in a string;
-- anywhere in another Python file of the workspace outside comments, or as `module.name` or `module:name` in a configuration or text file;
+- anywhere in the file outside comments and strings, also as an attribute;
+- in a string of the file that is code with the name, such as `"total"` or `"order.total"`;
+- read from the module by another Python file, or in a string there that also names the module, or in a doctest;
+- an attribute or a string anywhere, when the program gets modules by their names, as with `__import__`;
+- anywhere in a Python file that CPython 2.7 cannot compile;
+- `module.name` or `module:name` in a configuration or text file;
 - that of a file or directory in the package, when the function goes into an `__init__.py`.
+
+A star import copies the names that a module has when it runs, so the tool also refuses when:
+
+- the module has a star import, unless it is of a single file of the workspace that does not have the name and has no star import itself;
+- another file has a star import of the module, unless the name starts with an underscore and the module has no `__all__`, or the module has a plain `__all__` that does not list it.
 
 Directories whose name starts with a dot, `site-packages` and `dist-packages`, and virtual environments are not searched.
 
 ## Code that finds the function by its name
 
-The module gets a new global variable, so the tool also refuses when the module has a star import, or a Python file of the workspace:
+The module gets a new global variable, so the tool also refuses when a Python file of the workspace:
 
 - uses `eval`, `exec`, `execfile`, `input`, `compile`, or `sys.modules`;
 - uses stack frames, tracebacks, or closures, which lead to namespaces: `sys._getframe`, `sys.exc_info`, `inspect.stack`, `f_locals`, `tb_frame`, `gc.get_objects`, `func_globals`, and the like;
