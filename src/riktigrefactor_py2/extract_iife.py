@@ -31,7 +31,7 @@ from riktigrefactor_py2.unsafe_code import (
     refuse_mixed_indentation,
     refuse_names_added_at_run_time,
 )
-from riktigrefactor_py2.variables import Use, Variables, is_in_loop
+from riktigrefactor_py2.variables import Use, Variables, is_in_loop, runs_later
 from riktigrefactor_py2.verification import verify_expression, verify_statements
 from riktigrefactor_py2.workspace import Workspace
 
@@ -290,7 +290,7 @@ def _variables_of_inner_functions(
     kept_inside = set()
     for variable in bound_here:
         uses = variables.uses_of(function, variable)
-        captures = [use for use in uses if use.is_in_nested_scope]
+        captures = [use for use in uses if use.runs_later]
         if not captures:
             continue
         if is_in_loop(statements[0], function) or not all(use.node.is_inside(statements) for use in uses):
@@ -301,7 +301,11 @@ def _variables_of_inner_functions(
 
 def _refuse_if_value_can_change(file: SourceFile, use: Use, function: Node, variables: Variables) -> None:
     """The new function gets a copy, which is only the same for an inner function if the variable never changes again."""
-    if use.owner is function and use.scope is function:
+    if use.owner is function and not use.runs_later:
+        return
+    if use.owner is not function and not runs_later(function, use.owner):
+        if use.variable not in names_assigned_before(function, use.owner):
+            raise _possibly_unbound(file, use)
         return
     reader = use.scope if use.owner is function else function
     if not variables.never_changes_after(use.owner, use.variable, reader):

@@ -23,8 +23,9 @@ class Use:
     binds: bool
 
     @property
-    def is_in_nested_scope(self) -> bool:
-        return self.owner is not None and self.owner is not self.scope
+    def runs_later(self) -> bool:
+        """Whether a function or generator expression between the owner and the use may run it at another time."""
+        return self.owner is not None and runs_later(self.scope, self.owner)
 
 
 class Variables:
@@ -52,6 +53,15 @@ class Variables:
         while scope_of(reader) is not owner:
             reader = scope_of(reader)
         return variable in names_assigned_before(reader, owner)
+
+
+def runs_later(scope: Node, owner: Node) -> bool:
+    """A set or dict comprehension, and a class body, run where they are written, and never again."""
+    while scope is not owner:
+        if scope.kind not in {"SetComp", "DictComp", "ClassDef"}:
+            return True
+        scope = scope_of(scope)
+    return False
 
 
 def _source_position(node: Node) -> tuple[int, int]:
