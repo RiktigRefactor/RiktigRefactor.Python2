@@ -12,10 +12,16 @@ from riktigrefactor_py2.selection import SelectedExpression, SelectedStatements,
 from riktigrefactor_py2.source_file import TRIVIA, SourceFile, Token
 from riktigrefactor_py2.unsafe_at_module_level import (
     refuse_code_that_runs_at_exit,
-    refuse_dynamic_access_to_module,
+    refuse_dynamic_access_to_globals,
     refuse_private_names,
+    refuse_star_import,
 )
-from riktigrefactor_py2.unsafe_code import refuse_unsafe_module, refuse_unsafe_workspace
+from riktigrefactor_py2.unsafe_code import (
+    ProgramAccess,
+    refuse_builtins_as_values,
+    refuse_frames_everywhere,
+    refuse_mixed_indentation,
+)
 from riktigrefactor_py2.variables import Variables
 from riktigrefactor_py2.verification import verify_method
 from riktigrefactor_py2.workspace import Workspace
@@ -29,17 +35,20 @@ def extract_method(
 ) -> list[TextEdit]:
     selection = selection_at(file, start, end, python27)
     variables = Variables(file.tree)
-    refuse_unsafe_module(file, variables)
-    refuse_unsafe_workspace(workspace, python27)
+    program = ProgramAccess(file, workspace, python27)
+    refuse_mixed_indentation(file)
+    refuse_builtins_as_values(program)
     if isinstance(selection, SelectedExpression):
         selected = [selection.expression]
-        flow = flow_of_expression(selection, variables)
+        flow = flow_of_expression(selection, variables, program)
     else:
         selected = selection.statements
-        flow = flow_of_statements(selection, variables)
+        flow = flow_of_statements(selection, variables, program)
     refuse_private_names(file, selected)
-    refuse_dynamic_access_to_module(file, variables)
-    refuse_code_that_runs_at_exit(file, selected[0], workspace, python27)
+    refuse_star_import(file)
+    refuse_frames_everywhere(program)
+    refuse_dynamic_access_to_globals(program)
+    refuse_code_that_runs_at_exit(program, selected[0])
     refuse_unusable_name(file, new_name)
     refuse_name_used_in_workspace(new_name, workspace, python27)
 

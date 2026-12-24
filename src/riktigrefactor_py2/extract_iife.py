@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from riktigrefactor_py2.assignment import AssignmentStates, names_assigned_before, names_read_after
+from riktigrefactor_py2.dynamic_access import SEES_ITS_CALLER
 from riktigrefactor_py2.function_body_syntax import (
     refuse_changed_truth_tests,
     refuse_constant,
@@ -16,11 +17,19 @@ from riktigrefactor_py2.protocol import Position, RefusalError, TextEdit
 from riktigrefactor_py2.selection import SelectedExpression, SelectedStatements, selection_at
 from riktigrefactor_py2.source_file import SourceFile
 from riktigrefactor_py2.syntax_tree import Node, scope_of
-from riktigrefactor_py2.unsafe_code import refuse_unsafe_function_around, refuse_unsafe_module, refuse_unsafe_workspace
+from riktigrefactor_py2.unsafe_code import (
+    ProgramAccess,
+    refuse_builtins_as_values,
+    refuse_builtins_that_read_scopes,
+    refuse_frame_inspection_reached_from,
+    refuse_mixed_indentation,
+    refuse_names_added_at_run_time,
+)
 from riktigrefactor_py2.variables import Use, Variables, is_in_loop
 from riktigrefactor_py2.verification import verify_expression, verify_statements
 from riktigrefactor_py2.workspace import Workspace
 
+READS_GLOBALS = {"globals": "dynamic-access-possible"}
 MOST_ARGUMENTS_IN_PYTHON_27 = 255
 CATCHES_EXCEPTIONS = {"TryExcept", "TryFinally", "With"}
 SETS_EXCEPTION_STATE = {"TryExcept", "With"}
@@ -44,16 +53,17 @@ class Flow:
 def extract_iife(file: SourceFile, start: Position, end: Position, workspace: Workspace, python27: Python27) -> list[TextEdit]:
     selection = selection_at(file, start, end, python27)
     variables = Variables(file.tree)
-    refuse_unsafe_module(file, variables)
-    refuse_unsafe_workspace(workspace, python27)
+    program = ProgramAccess(file, workspace, python27)
+    refuse_mixed_indentation(file)
+    refuse_builtins_as_values(program)
     if isinstance(selection, SelectedExpression):
-        return _extract_expression(selection, variables, python27)
-    return _extract_statements(selection, variables, python27)
+        return _extract_expression(selection, variables, program)
+    return _extract_statements(selection, variables, program)
 
 
-def _extract_expression(selection: SelectedExpression, variables: Variables, python27: Python27) -> list[TextEdit]:
+def _extract_expression(selection: SelectedExpression, variables: Variables, program: ProgramAccess) -> list[TextEdit]:
     file, expression = selection.file, selection.expression
-    flow = flow_of_expression(selection, variables)
+    flow = flow_of_expression(selection, variables, program)
     names = ", ".join(flow.parameters)
     body = file.text[selection.start : selection.end]
     if expression.kind in {"Tuple", "GeneratorExp"} and not is_in_parentheses(selection):
@@ -61,13 +71,13 @@ def _extract_expression(selection: SelectedExpression, variables: Variables, pyt
     header = f"lambda {names}:" if names else "lambda:"
     new_text = f"({header} {body})({names})"
     result = file.with_replacement(selection.start, selection.end, new_text)
-    verify_expression(file, expression, result, flow.parameters, python27)
+    verify_expression(file, expression, result, flow.parameters, program.python27)
     return [file.edit(selection.start, selection.end, new_text)]
 
 
-def _extract_statements(selection: SelectedStatements, variables: Variables, python27: Python27) -> list[TextEdit]:
+def _extract_statements(selection: SelectedStatements, variables: Variables, program: ProgramAccess) -> list[TextEdit]:
     file = selection.file
-    flow = flow_of_statements(selection, variables)
+    flow = flow_of_statements(selection, variables, program)
     name = _unused_function_name(file)
     first_line, last_line = file.line_of(selection.start), file.line_of(selection.end)
     indentation = file.text[file.line_starts[first_line - 1] : selection.start]
@@ -84,16 +94,20 @@ def _extract_statements(selection: SelectedStatements, variables: Variables, pyt
     start = file.line_starts[first_line - 1]
     end = end_of_line(file, last_line)
     result = file.with_replacement(start, end, new_text)
-    verify_statements(file, selection.statements, result, name, flow.parameters, flow.results, flow.call_statement, python27)
+    verify_statements(
+        file, selection.statements, result, name, flow.parameters, flow.results, flow.call_statement, program.python27
+    )
     return [file.edit(start, end, new_text)]
 
 
-def flow_of_expression(selection: SelectedExpression, variables: Variables) -> Flow:
+def flow_of_expression(selection: SelectedExpression, variables: Variables, program: ProgramAccess) -> Flow:
     """Refuses unless the expression can run in a function that gets the variables it reads as arguments."""
     file, expression = selection.file, selection.expression
     function = function_around(file, expression)
     refuse_unsupported_syntax(file, [expression])
-    refuse_unsafe_function_around(file, expression, variables)
+    refuse_names_added_at_run_time(file, expression)
+    refuse_builtins_that_read_scopes(file, [expression], SEES_ITS_CALLER | READS_GLOBALS, "selection")
+    refuse_frame_inspection_reached_from(program, [expression])
     assigned = names_assigned_before(expression, function)
     parameters: dict[str, str] = {}
     for use in _uses_of_outer_variables(variables, [expression]):
@@ -106,7 +120,7 @@ def flow_of_expression(selection: SelectedExpression, variables: Variables) -> F
     return _checked_flow(file, expression, Flow(list(parameters.values()), [], "Expr"))
 
 
-def flow_of_statements(selection: SelectedStatements, variables: Variables) -> Flow:
+def flow_of_statements(selection: SelectedStatements, variables: Variables, program: ProgramAccess) -> Flow:
     """Refuses unless the statements can run in a function that gets the variables it reads and returns those it assigns."""
     file, statements = selection.file, selection.statements
     function = function_around(file, statements[0])
@@ -121,7 +135,10 @@ def flow_of_statements(selection: SelectedStatements, variables: Variables) -> F
     ends_the_function = statements[-1] is function["body"][-1]
     refuse_unsupported_syntax(file, statements, also_allowed=frozenset({"Return"} if ends_the_function else ()))
     returns = any(node.kind == "Return" for statement in statements for node in statement.walk())
-    refuse_unsafe_function_around(file, statements[0], variables)
+    refuse_names_added_at_run_time(file, statements[0])
+    refuse_builtins_that_read_scopes(file, statements, SEES_ITS_CALLER | READS_GLOBALS, "selection")
+    refuse_builtins_that_read_scopes(file, [function], SEES_ITS_CALLER, "function")
+    refuse_frame_inspection_reached_from(program, statements)
     _refuse_visible_exception_state(file, statements, function)
 
     uses = _uses_of_outer_variables(variables, statements)

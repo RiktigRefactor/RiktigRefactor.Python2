@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "moved"
+  },
+  "spec": [
+    "Python 2.7 §3.2 The standard type hierarchy"
+  ],
+  "refuse": "frame-inspection"
+}

@@ -1,0 +1,6 @@
+{
+  "spec": [
+    "Python 2.7 §3.2 The standard type hierarchy"
+  ],
+  "notes": "Documents a limitation (docs/extract-iife.md#limitations): a function that is reached as an attribute of an object is not followed, so nothing tells that names reads the frame of its caller. The program only uses that there is more than one name."
+}

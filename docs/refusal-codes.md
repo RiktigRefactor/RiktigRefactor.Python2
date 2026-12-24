@@ -11,16 +11,16 @@ Codes are stable; messages may change.
 | `declaration-escapes` | Only the selection assigns a variable that the rest of the function uses, and the call would not assign it, so the rest would read a global variable. |
 | `deletes-variable` | The selection deletes a variable. |
 | `docstring-in-selection` | The first selected statement is a string. |
-| `dynamic-access-possible` | The file can reach global variables by a computed name, for example with `globals()` or `sys.modules`. |
-| `eval-in-function` | The function uses `eval` or `input`, or a Python file of the workspace uses one as a value. |
+| `dynamic-access-possible` | Code of the workspace could find or list the names of the module, for example with `eval`, `globals()`, or `sys.modules`; or the selection uses `globals`. |
+| `eval-in-function` | The selection, or the function around selected statements, uses `eval` or `input`, or a Python file of the workspace uses one as a value. |
 | `evaluated-conditionally` | The selection might not be evaluated exactly once each time its statement runs. |
 | `evaluation-order-changes` | The statement evaluates something before the selection, and swapping them may show. |
 | `exception-state-visible` | Later code could see an exception that the selection handled. |
-| `exec-in-function` | The function uses `exec` or `execfile`, or a Python file of the workspace uses `execfile` as a value. |
+| `exec-in-function` | The function uses `exec`, the selection or the function around selected statements uses `execfile`, or a Python file of the workspace uses `execfile` as a value. |
 | `expression-is-assignment-target` | The selected expression is assigned to or deleted. |
 | `file-not-found` | The file is not in the workspace. |
 | `file-not-parseable` | CPython 2.7 cannot compile the file. |
-| `frame-inspection` | A Python file of the workspace uses stack frames, such as `sys._getframe` or `f_locals`. |
+| `frame-inspection` | The selection can call code that reads `f_locals`; for Extract Method and Extract Variable, a Python file of the workspace uses stack frames, tracebacks, or closures. |
 | `function-name-has-a-role` | Python or a test framework looks up functions with such a name. |
 | `function-name-taken` | The name is a builtin, or the file, another file of the workspace, or a submodule has it. |
 | `global-write` | The selection has a `global` declaration, or assigns a variable declared `global`. |
@@ -30,7 +30,7 @@ Codes are stable; messages may change.
 | `invalid-selection` | The selection is not one expression or whole statements of one block that fill their lines. |
 | `invalid-variable-name` | The new name is not an identifier, is a keyword or `None`, or starts with two underscores. |
 | `list-comprehension-in-selection` | The selection contains a list comprehension. |
-| `locals-in-function` | The function uses `locals`, or a Python file of the workspace uses it as a value. |
+| `locals-in-function` | The selection, or the function around selected statements, uses `locals`, or a Python file of the workspace uses it as a value. |
 | `may-run-at-interpreter-exit` | The selection may run when the interpreter exits, after CPython 2.7 set the global variables to `None`: a Python file of the workspace has `__del__`, a callback of a weak reference, or a generator that could call it. |
 | `mixed-indentation` | The file is indented with both tabs and spaces. |
 | `no-place-for-function` | The statement around the selection does not start its own line, so the function cannot go before it. |
@@ -43,7 +43,7 @@ Codes are stable; messages may change.
 | `selection-at-module-level` | The selection is not in a function. |
 | `selection-in-class-body` | The selection is directly in a class body. |
 | `selection-pattern-mismatch` | The pattern does not describe the selected text. |
-| `star-import` | The file has `import *`. |
+| `star-import` | The function has `import *`, or for Extract Method the file. |
 | `statement-not-supported` | No assignment can go before the statement around the selection, or the selection is in a part of it that is not supported. |
 | `syntax-not-supported` | The selection has syntax that is not on the allow-list, or the code is nested too deeply. |
 | `too-many-parameters` | The new function would need more than 255 arguments. |
@@ -52,6 +52,6 @@ Codes are stable; messages may change.
 | `unsupported-line-break` | The file has a carriage return without a line feed. |
 | `unsupported-scoping` | The scopes that CPython reports do not match the syntax tree. |
 | `variable-name-taken` | The function, or code in it, already uses the name. |
-| `vars-in-function` | The function uses `vars` or `dir` without an argument, or a Python file of the workspace uses one as a value. |
+| `vars-in-function` | The selection, or the function around selected statements, uses `vars` or `dir`, or a Python file of the workspace uses one as a value. |
 | `writes-lost-on-exception` | An exception could lose an assignment that later code reads. |
 | `yield-in-selection` | The selection contains `yield`. |

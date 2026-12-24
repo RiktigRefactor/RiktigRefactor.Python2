@@ -4,13 +4,15 @@ from __future__ import annotations
 
 import os
 import re
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any, TypeVar
 
 from riktigrefactor_py2.interpreter import Python27
 from riktigrefactor_py2.syntax_tree import Node
 
+T = TypeVar("T")
 PYTHON_SUFFIXES = {".py", ".pyw", ".pyx", ".pxd", ".pxi"}
 VIRTUAL_ENVIRONMENT_MARKERS = ("pyvenv.cfg", "bin/activate", "Scripts/activate.bat")
 CONFIGURATION_SUFFIXES = {
@@ -37,6 +39,7 @@ class Workspace:
     edited_file: Path
     _python_files: list[PythonFile] = field(default_factory=list, compare=False, repr=False)
     _trees: dict[str, Node | None] = field(default_factory=dict, compare=False, repr=False)
+    _results: dict[Any, Any] = field(default_factory=dict, compare=False, repr=False)
 
     @property
     def edited_module(self) -> tuple[str, ...]:
@@ -62,6 +65,11 @@ class Workspace:
         for file, report in zip(new, reports, strict=True):
             self._trees[file.name] = None if "error" in report else Node(report["tree"])
         return [(file, self._trees[file.name]) for file in files]
+
+    def once(self, key: Any, compute: Callable[[], T]) -> T:
+        if key not in self._results:
+            self._results[key] = compute()
+        return self._results[key]
 
     def other_trees(self, mentions: re.Pattern[str], python27: Python27) -> list[tuple[PythonFile, Node | None]]:
         """Of every other Python file whose text matches."""

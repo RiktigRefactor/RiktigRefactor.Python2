@@ -8,46 +8,48 @@ from riktigrefactor_py2.interpreter import Python27
 from riktigrefactor_py2.protocol import RefusalError
 from riktigrefactor_py2.source_file import SourceFile
 from riktigrefactor_py2.syntax_tree import Node, scope_of
-from riktigrefactor_py2.unsafe_code import (
-    BUILTIN_MODULES,
-    CODES_OF_BUILTINS,
-    HARMLESS_WITH_AN_ARGUMENT,
-    has_a_harmless_argument,
-    is_name,
-    names_of_module,
-)
-from riktigrefactor_py2.variables import Variables
+from riktigrefactor_py2.unsafe_code import ProgramAccess
 from riktigrefactor_py2.workspace import Workspace
 
-READS_NAMESPACE = set(CODES_OF_BUILTINS) | {"globals"}
-REACHES_NAMESPACE_OR_CODE = {
-    "__main__", "func_code", "func_globals", "__code__", "__globals__", "FunctionType", "LambdaType", "getmodule",
-}  # fmt: skip
 MAKES_WEAK_REFERENCE = {"ref", "proxy"}
 RUNS_AT_EXIT = re.compile(r"\b(?:__del__|weakref|yield)\b")
-PRIVATE_NAME = re.compile(r"__\w*(?<!__)")
 SPECIAL_NAME = re.compile(r"__\w+__")
+PRIVATE_NAME = re.compile(r"__\w*(?<!__)")
 FIELDS_WITH_NAMES = ("id", "attr", "asname", "name")
 
 
-def refuse_dynamic_access_to_module(file: SourceFile, variables: Variables) -> None:
-    for use in variables.uses:
-        if use.reads and use.owner is None and use.variable in READS_NAMESPACE and not has_a_harmless_argument(use):
-            raise _dynamic_access(file, use.node, use.variable)
-    names_of_builtins = names_of_module(file.tree, BUILTIN_MODULES)
-    names_of_sys = names_of_module(file.tree, {"sys"})
+def refuse_dynamic_access_to_globals(program: ProgramAccess) -> None:
+    """Refuses a program that may list the names of the module, find one by its spelling, or set one."""
+    everywhere = program.everywhere()
+    for name, access in everywhere:
+        for use in access.reaches_any_globals:
+            raise program.refusal(name, use, "it could find or list the names of the module")
+        if access.uses_as_value(program.workspace.edited_module):
+            raise RefusalError(
+                "dynamic-access-possible",
+                f"{name or 'The file'} uses the module as a value, so any code could list its names or set them.",
+            )
+    for use in program.here.reaches_own_globals:
+        raise program.refusal(None, use, "it could list the names of the module")
+    if any(access.lists_a_namespace for _, access in everywhere):
+        for name, access in everywhere:
+            for use in access.gets_modules_by_name:
+                raise program.refusal(name, use, "it could get this module, and the program lists the names of an object")
+    if any(access.may_change_any_module for _, access in everywhere):
+        for name, access in everywhere:
+            for use in access.sets_a_computed_name:
+                raise program.refusal(name, use, "it could set the name of the new function")
+
+
+def refuse_star_import(file: SourceFile) -> None:
     for node in file.tree.walk():
-        if node.kind == "Exec":
-            raise _dynamic_access(file, node, "exec")
-        if node.kind == "Attribute":
-            is_builtin = is_name(node["value"], names_of_builtins) and node["attr"] in READS_NAMESPACE - HARMLESS_WITH_AN_ARGUMENT
-            if is_builtin or (is_name(node["value"], names_of_sys) and node["attr"] == "modules"):
-                raise _dynamic_access(file, node, node["attr"])
-        if node.kind == "alias" and node["name"] in {"globals", "modules"}:
-            raise _dynamic_access(file, node, node["name"])
-        for name in _spelled_names(node):
-            if name in REACHES_NAMESPACE_OR_CODE:
-                raise _dynamic_access(file, node, name)
+        if node.kind == "ImportFrom" and any(alias["name"] == "*" for alias in node["names"]):
+            raise RefusalError(
+                "star-import",
+                "The file has `import *`, which could bind the name of the new function too.",
+                file.start_of(node),
+                "Import the names one by one.",
+            )
 
 
 def refuse_private_names(file: SourceFile, selected: list[Node]) -> None:
@@ -64,12 +66,13 @@ def refuse_private_names(file: SourceFile, selected: list[Node]) -> None:
                     )  # fmt: skip
 
 
-def refuse_code_that_runs_at_exit(file: SourceFile, selected: Node, workspace: Workspace, python27: Python27) -> None:
+def refuse_code_that_runs_at_exit(program: ProgramAccess, selected: Node) -> None:
     """When the interpreter exits, CPython 2.7 sets global variables to None, and that can still run code.
 
     Any Python file of the workspace can have that code, and call the selection through a method.
     Functions are followed by name, and special methods are taken to be called by anything.
     """
+    file, workspace, python27 = program.file, program.workspace, program.python27
     trees = _trees_of_workspace(file, selected, workspace, RUNS_AT_EXIT, python27)
     for name, tree in trees.items():
         for node in tree.walk():
@@ -126,14 +129,6 @@ def _runs_at_exit(file: SourceFile, node: Node, what: str) -> RefusalError:
         f"The selection may run from {what} when the interpreter exits, and the new function may be gone by then.",
         file.start_of(node),
         "Use Extract Non-capturing Lambda / IIFE.",
-    )
-
-
-def _dynamic_access(file: SourceFile, node: Node, name: str) -> RefusalError:
-    return RefusalError(
-        "dynamic-access-possible",
-        f"The file uses `{name}`, which can find global variables by a computed name, or run code with other ones.",
-        file.start_of(node),
     )
 
 

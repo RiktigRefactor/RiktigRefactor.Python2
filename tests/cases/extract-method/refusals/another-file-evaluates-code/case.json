@@ -3,7 +3,7 @@
     "newName": "moved"
   },
   "spec": [
-    "Python 2.7 §7.6 Function definitions"
+    "Python 2.7 §5.3.4 Calls"
   ],
   "refuse": "dynamic-access-possible",
   "naiveShouldFail": true

@@ -34,6 +34,19 @@ The tool refuses rather than choose another name. The name must not be:
 
 Directories whose name starts with a dot, `site-packages` and `dist-packages`, and virtual environments are not searched.
 
+## Code that finds the function by its name
+
+The module gets a new global variable, so the tool also refuses when the module has a star import, or a Python file of the workspace:
+
+- uses `eval`, `exec`, `execfile`, `input`, `compile`, or `sys.modules`;
+- uses stack frames, tracebacks, or closures, which lead to namespaces: `sys._getframe`, `sys.exc_info`, `inspect.stack`, `f_locals`, `tb_frame`, `gc.get_objects`, `func_globals`, and the like;
+- imports `__main__`, or lists the names of an imported module, as in `vars(os)`;
+- uses the module as a value;
+- gets a module by its name (`__import__`, `reload`, `importlib`, `imp`, `runpy`), when some file also lists the names of an object (`vars`, `dir`, `__dict__`).
+
+The module itself may not use `globals`, `locals`, or `vars`.
+RiktigRefactor.Python refuses the same for Python 3.
+
 ## Why behavior is preserved
 
 1. The code behaves the same in a function that captures nothing, by the argument of [Extract Non-capturing Lambda / IIFE](extract-iife.md#why-behavior-is-preserved).
@@ -54,5 +67,6 @@ Besides the [limitations of Extract Non-capturing Lambda / IIFE](extract-iife.md
 - Code in another file that lists the names of the module, or computes the name, can see the function.
 - A daemon thread, or a module that is deleted from `sys.modules`, could call the code when the function is gone.
   So could code that runs at exit in an installed package, or in a file that is not Python.
+- The code object of the function around the selection, run with other globals as `types.FunctionType(f.func_code, {})` does, does not find the new function.
 - `execfile` with separate globals and locals defines functions that cannot find each other.
 - A Python script without a suffix or a `#!python` line is read as a text file, not as Python.

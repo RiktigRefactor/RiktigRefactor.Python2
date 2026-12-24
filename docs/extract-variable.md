@@ -52,6 +52,16 @@ In an `__init__.py` no global variable is stable, because importing a submodule 
 The tool refuses a name that the function, or code nested in it, already uses for a variable.
 Attributes may have the same name.
 
+## Code that lists the variables
+
+The tool refuses when:
+
+- the function uses `locals`, `vars`, `eval`, `exec`, `execfile`, `input`, `compile`, `import *`, or `dir` without an argument;
+- a Python file of the workspace uses one of the builtins among these as a value;
+- a Python file of the workspace uses stack frames, tracebacks, or closures: `sys._getframe`, `sys.exc_info`, `inspect.stack`, `f_locals`, `tb_frame`, `gc.get_objects`, and the like.
+
+RiktigRefactor.Python refuses the same for Python 3.
+
 ## Why behavior is preserved
 
 1. The expression is evaluated once, before and after.

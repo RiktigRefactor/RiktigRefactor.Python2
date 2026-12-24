@@ -24,6 +24,17 @@ a, b = _extracted1(a)
   Then nothing is assigned back, and the call is `return _extracted1(...)`.
   In a generator, where Python 2.7 does not allow a value after `return`, the call is a statement of its own.
 
+## Code that finds variables by name
+
+The tool refuses when:
+
+- a Python file of the workspace uses `eval`, `execfile`, `input`, `locals`, `vars`, or `dir` as a value, because any call may then be a call of it;
+- the selection uses one of these or `globals`, whatever the arguments are, or the function around selected statements does;
+- the function, or one around it, has `exec` or `import *`: in Python 2.7 these can make any name a local variable;
+- the selection can call code that reads `f_locals` (see [limitations](#limitations)).
+
+These are the rules of [RiktigRefactor.Python](https://github.com/RiktigRefactor/RiktigRefactor.Python), with `input`, `execfile`, `exec`, and `import *` for what only Python 2.7 has.
+
 ## Why behavior is preserved
 
 1. The call is where the selection was, and reading its arguments has no effect: each is certainly assigned.
@@ -55,8 +66,10 @@ These are the [limitations of the specification](https://github.com/RiktigRefact
   That includes a file that only a variable of the selection holds, when that variable cannot be returned.
 - Equal numbers or strings in the new function and outside it may be different objects, so `is` may differ.
 - Line numbers, tracebacks, and stack depth change.
+- Code that reads the variables of its caller through a stack frame is found by following names:
+  the tool refuses when the selection names a function or class that reads `f_locals`, directly or through others, in any Python file of the workspace.
+  A function reached as an attribute of an object, as in `report.names()`, is not followed, and would see the variables of the new function.
 - Code that finds `eval`, `locals`, or a stack frame by a computed name is not noticed.
-- Of the other files of the workspace, only Python files are read, and only for code that can see the variables of its caller:
-  stack frames, and `eval` and the like used as a value.
+- Of the other files of the workspace, only Python files that CPython 2.7 can compile are read, and only for code that can see the variables of its caller.
   Dot directories, `site-packages`, and virtual environments are not read.
 - `warnings.warn` with a `stacklevel` counts one more function.

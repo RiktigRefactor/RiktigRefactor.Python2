@@ -54,13 +54,18 @@ The answers of this repo to the specification's [hazard list](https://github.com
 ### H-5: Binding at run time
 
 - Local variables by name: **Refused.**
-  `refuse_unsafe_function_around` refuses a function that uses `exec`, `eval`, `input`, `execfile`, `locals`, or `vars()` and `dir()` without an argument.
-  `refuse_unsafe_module` and `refuse_unsafe_workspace` refuse when any Python file of the workspace uses one of these as a value, or inspects stack frames.
-  Cases: `extract-iife/refusals/eval-reads-a-local`, `exec-adds-a-local`, `locals`, `eval-under-another-name`, `eval-under-another-name-in-another-file`, `frame-inspection-by-a-helper`, `frame-inspection-by-a-helper-in-another-file`, `star-import`, `extract-variable/refusals/locals-shows-the-new-variable`, `another-file-lists-the-variables-of-its-caller`.
+  `refuse_builtins_that_read_scopes` refuses `eval`, `input`, `execfile`, `locals`, `vars`, and `dir` in the selection or in the function around selected statements, and `refuse_code_that_lists` in the function for Variable.
+  `refuse_names_added_at_run_time` refuses `exec` and `import *` in the function.
+  `refuse_builtins_as_values` refuses when any Python file of the workspace uses one of the builtins as a value.
+- Stack frames: **Refused**, as in RiktigRefactor.Python.
+  For IIFE, `refuse_frame_inspection_reached_from` follows names from the selection to code that reads `f_locals`; a method that reads them is a [limitation](extract-iife.md#limitations).
+  For Method and Variable, `refuse_frames_everywhere` refuses when any Python file of the workspace uses frames, tracebacks, or closures.
+  Cases: `extract-iife/refusals/frames-read-through-two-helpers-of-other-files`, `extract-iife/expression/limitation-frames-read-by-a-method`, `extract-method/refusals/another-file-reads-frames`, `exception-information-gives-frames`, `extract-variable/refusals/exception-information-gives-frames`.
+  Cases: `extract-iife/refusals/eval-reads-a-local`, `exec-adds-a-local`, `locals`, `eval-under-another-name`, `eval-under-another-name-in-another-file`, `frame-inspection-by-a-helper`, `frame-inspection-by-a-helper-in-another-file`, `star-import-in-the-function`, `extract-variable/refusals/locals-shows-the-new-variable`, `another-file-lists-the-variables-of-its-caller`.
 - Global variables, Method: **Refused.**
   The new function is found through a global variable each time it is called.
-  `refuse_dynamic_access_to_module` refuses a file that can reach its globals by a computed name, and `refuse_code_that_runs_at_exit` refuses when the variable may already be `None`.
-  Cases: `extract-method/refusals/module-namespace-is-listed`, `module-is-found-through-sys-modules`, `code-runs-with-other-globals`, `del-method-runs-at-exit`, `del-method-in-another-file-runs-at-exit`, `generator-in-another-file-calls-the-method-at-exit`.
+  `refuse_dynamic_access_to_globals` refuses a program that can reach the globals of the module by a computed name, and `refuse_code_that_runs_at_exit` refuses when the variable may already be `None`.
+  Cases: `extract-method/refusals/module-namespace-is-listed`, `module-is-found-through-sys-modules`, `another-file-uses-sys-modules`, `another-file-evaluates-code`, `module-is-used-as-a-value`, `module-comes-from-a-string`, `del-method-runs-at-exit`, `del-method-in-another-file-runs-at-exit`, `generator-in-another-file-calls-the-method-at-exit`.
 - Global variables, Variable: **Refused.**
   `Stability` takes a global or a builtin as stable only when nothing in the workspace can assign it again.
   Cases: `extract-variable/refusals/global-function-replaced-by-another-module`, `builtin-replaced-through-its-module`, `builtin-replaced-through-the-builtins-dictionary`, `computed-attribute-name-in-another-module`, `importing-a-submodule-replaces-the-function`.
@@ -198,13 +203,13 @@ The answers of this repo to the specification's [hazard list](https://github.com
 - Python 2.7 has no conditional compilation; code under `if sys.platform` or `if __debug__` is parsed like any other.
   `python -O` leaves out `assert`, where Variable refuses.
   Case: `extract-variable/refusals/assert-is-left-out-when-optimized`.
-- A Python file that CPython 2.7 cannot compile is read as text: **Refused** when it has the new name, a name that inspects frames, or code that may run at exit.
+- A Python file that CPython 2.7 cannot compile is read as text: **Refused** when it has the new name, a name that gives frames or globals, or code that may run at exit; only Method and Variable look for frames in it.
   A file that is not Python is searched for `module.name` only.
 - Dot directories, `site-packages`, `dist-packages`, and virtual environments are not read, and neither is a Python script without a suffix or a `#!` line: a [limitation](extract-method.md#limitations).
 
 ### H-20: Where code runs, seen from inside
 
-- Stack frames: **Refused** when a Python file of the workspace inspects them (H-5).
+- Stack frames: H-5.
 - A docstring, which `__doc__` shows: **Refused** (H-9).
 - Line numbers, tracebacks, stack depth, the name of the new function in a traceback or a log record, and `warnings.warn` with a `stacklevel` are [limitations](extract-iife.md#limitations).
 - Python 2.7 has no caller information that the compiler takes from the source text.

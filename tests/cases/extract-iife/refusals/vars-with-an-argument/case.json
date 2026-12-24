@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "Python 2.7 §5.3.4 Calls"
+  ],
+  "refuse": "vars-in-function",
+  "notes": "Refused as RiktigRefactor.Python refuses it: a selection with vars, whatever its arguments are."
+}

@@ -14,7 +14,14 @@ from riktigrefactor_py2.selection import SelectedExpression, selection_at
 from riktigrefactor_py2.source_file import TRIVIA, SourceFile, Token
 from riktigrefactor_py2.stability import Stability
 from riktigrefactor_py2.syntax_tree import EXPRESSION_KINDS, Node
-from riktigrefactor_py2.unsafe_code import refuse_unsafe_function_around, refuse_unsafe_module, refuse_unsafe_workspace
+from riktigrefactor_py2.unsafe_code import (
+    ProgramAccess,
+    refuse_builtins_as_values,
+    refuse_code_that_lists,
+    refuse_frames_everywhere,
+    refuse_mixed_indentation,
+    refuse_names_added_at_run_time,
+)
 from riktigrefactor_py2.variables import Variables
 from riktigrefactor_py2.verification import verify_variable
 from riktigrefactor_py2.workspace import Workspace
@@ -29,9 +36,12 @@ def extract_variable(
     expression = selection.expression
     variables = Variables(file.tree)
     function = function_around(file, expression)
-    refuse_unsafe_module(file, variables)
-    refuse_unsafe_workspace(workspace, python27)
-    refuse_unsafe_function_around(file, expression, variables)
+    program = ProgramAccess(file, workspace, python27)
+    refuse_mixed_indentation(file)
+    refuse_builtins_as_values(program)
+    refuse_names_added_at_run_time(file, expression)
+    refuse_code_that_lists(file, function)
+    refuse_frames_everywhere(program)
     refuse_unsupported_syntax(file, [expression], also_allowed=frozenset({"ListComp"}))
     refuse_changed_truth_tests(file, expression)
     _refuse_part_of_constant(file, expression)

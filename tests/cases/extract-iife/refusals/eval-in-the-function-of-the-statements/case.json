@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "Python 2.7 §5.3.4 Calls"
+  ],
+  "refuse": "eval-in-function",
+  "naiveShouldFail": true
+}

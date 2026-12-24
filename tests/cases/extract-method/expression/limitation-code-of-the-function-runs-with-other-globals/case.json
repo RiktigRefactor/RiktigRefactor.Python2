@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "moved"
+  },
+  "spec": [
+    "Python 2.7 §7.6 Function definitions"
+  ],
+  "notes": "Documents a limitation (docs/extract-method.md#limitations): code that reaches the code object of a function is not refused. A function made from the code object of total, with globals that lack the new function, would fail where it calls that. The program does not call it."
+}
