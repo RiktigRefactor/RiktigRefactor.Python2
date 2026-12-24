@@ -26,10 +26,10 @@ from riktigrefactor_py2.extract_method import extract_method
 from riktigrefactor_py2.extract_variable import extract_variable
 from riktigrefactor_py2.function_body_syntax import ALLOWED_STATEMENTS
 from riktigrefactor_py2.interpreter import Python27
-from riktigrefactor_py2.new_name import Workspace
 from riktigrefactor_py2.protocol import Position, RefusalError, TextEdit
 from riktigrefactor_py2.source_file import SourceFile, Token, parsed
 from riktigrefactor_py2.syntax_tree import Node
+from riktigrefactor_py2.workspace import Workspace
 
 PRELUDE = """\
 import sys

@@ -18,6 +18,7 @@ All in `src/riktigrefactor_py2/`:
 - `interpreter.py`: finds and runs CPython 2.7.
 - `source_file.py`, `syntax_tree.py`: the reported file and tree; offsets count characters.
 - `selection.py`: finds the selected expression or statements by having 2.7 parse the file with a placeholder in their place, because 2.7 reports no end positions.
+- `workspace.py`: the files of the workspace, and the trees of the Python ones.
 - `variables.py`: every use of a variable and the scope that owns it.
 - `assignment.py`: which variables are certainly assigned at a place, and which are read later.
 - `unsafe_code.py`, `function_body_syntax.py`: what is refused before any analysis; the first also reads the other Python files of the workspace.

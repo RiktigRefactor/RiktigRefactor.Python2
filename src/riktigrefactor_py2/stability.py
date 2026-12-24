@@ -7,10 +7,11 @@ from functools import cache
 
 from riktigrefactor_py2.assignment import names_assigned_before
 from riktigrefactor_py2.interpreter import Python27
-from riktigrefactor_py2.new_name import BUILTINS_OF_PYTHON_27, Workspace, files_of, is_python
+from riktigrefactor_py2.new_name import BUILTINS_OF_PYTHON_27
 from riktigrefactor_py2.source_file import SourceFile
 from riktigrefactor_py2.syntax_tree import Node, scope_of
 from riktigrefactor_py2.variables import Use, Variables
+from riktigrefactor_py2.workspace import Workspace
 
 BUILTINS_THAT_SITE_ADDS = {"copyright", "credits", "exit", "help", "license", "quit"}
 ALWAYS_BUILTIN = set(BUILTINS_OF_PYTHON_27.split()) - BUILTINS_THAT_SITE_ADDS
@@ -89,15 +90,8 @@ class Stability:
     def _is_rebound_in_another_file(self, name: str) -> bool:
         words = "|".join(sorted(CAN_REBIND_ANY_GLOBAL | {re.escape(name)}))
         may_rebind = re.compile(rf"(?<![A-Za-z0-9_])(?:{words})(?![A-Za-z0-9_])")
-        suspects = []
-        for path in files_of(self._workspace.root):
-            if path != self._workspace.edited_file:
-                data = path.read_bytes()
-                text = data.decode("latin-1")
-                if is_python(path, text) and may_rebind.search(text):
-                    suspects.append(data)
-        reports = self._python27.reports_on(suspects) if suspects else []
-        return any("error" in report or _can_rebind(Node(report["tree"]), name) for report in reports)
+        others = self._workspace.other_trees(may_rebind, self._python27)
+        return any(tree is None or _can_rebind(tree, name) for _, tree in others)
 
 
 def _changes(use: Use) -> bool:

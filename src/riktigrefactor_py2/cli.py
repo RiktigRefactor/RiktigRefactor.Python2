@@ -15,10 +15,10 @@ from riktigrefactor_py2.extract_method import extract_method
 from riktigrefactor_py2.extract_variable import extract_variable
 from riktigrefactor_py2.interpreter import ENVIRONMENT_VARIABLE, Python27
 from riktigrefactor_py2.markers import without_markers
-from riktigrefactor_py2.new_name import Workspace
 from riktigrefactor_py2.protocol import Position, RefusalError, TextEdit
 from riktigrefactor_py2.selection_pattern import check_pattern, range_found_by_pattern
 from riktigrefactor_py2.source_file import SourceFile, parsed
+from riktigrefactor_py2.workspace import Workspace
 
 CODES_OF_ERRORS = {
     "file-not-found",

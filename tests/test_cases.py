@@ -23,9 +23,9 @@ from riktigrefactor_py2.extract_method import extract_method
 from riktigrefactor_py2.extract_variable import extract_variable
 from riktigrefactor_py2.interpreter import Python27
 from riktigrefactor_py2.markers import without_markers
-from riktigrefactor_py2.new_name import Workspace
 from riktigrefactor_py2.protocol import Position, RefusalError
 from riktigrefactor_py2.source_file import SourceFile, parsed
+from riktigrefactor_py2.workspace import Workspace
 
 CASES = Path(__file__).parent / "cases"
 CITATION = re.compile(r"Python 2\.7 §\d+(\.\d+)* \S.*")

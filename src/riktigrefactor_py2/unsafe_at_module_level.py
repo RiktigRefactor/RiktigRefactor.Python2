@@ -5,7 +5,6 @@ from __future__ import annotations
 import re
 
 from riktigrefactor_py2.interpreter import Python27
-from riktigrefactor_py2.new_name import Workspace, other_python_files
 from riktigrefactor_py2.protocol import RefusalError
 from riktigrefactor_py2.source_file import SourceFile
 from riktigrefactor_py2.syntax_tree import Node, scope_of
@@ -18,6 +17,7 @@ from riktigrefactor_py2.unsafe_code import (
     names_of_module,
 )
 from riktigrefactor_py2.variables import Variables
+from riktigrefactor_py2.workspace import Workspace
 
 READS_NAMESPACE = set(CODES_OF_BUILTINS) | {"globals"}
 REACHES_NAMESPACE_OR_CODE = {
@@ -101,11 +101,11 @@ def _trees_of_workspace(
 ) -> dict[str, Node]:
     """By name; the edited file and the other Python files whose text matches."""
     trees = {"this file": file.tree}
-    for name, text, tree in other_python_files(workspace, mentions, python27):
+    for other, tree in workspace.other_trees(mentions, python27):
         if tree is not None:
-            trees[name] = tree
-        elif RUNS_AT_EXIT.search(text):
-            raise _runs_at_exit(file, selected, f"{name}, which CPython 2.7 cannot compile to tell")
+            trees[other.name] = tree
+        elif RUNS_AT_EXIT.search(other.text):
+            raise _runs_at_exit(file, selected, f"{other.name}, which CPython 2.7 cannot compile to tell")
     return trees
 
 

@@ -2,16 +2,12 @@
 
 from __future__ import annotations
 
-import os
 import re
-from collections.abc import Iterator
-from dataclasses import dataclass
-from pathlib import Path
 
 from riktigrefactor_py2.interpreter import Python27
 from riktigrefactor_py2.protocol import RefusalError
 from riktigrefactor_py2.source_file import SourceFile
-from riktigrefactor_py2.syntax_tree import Node
+from riktigrefactor_py2.workspace import Workspace, files_of, is_python
 
 KEYWORDS_OF_PYTHON_27 = """
     and as assert break class continue def del elif else except exec finally for from global if import in is lambda not
@@ -39,17 +35,6 @@ FOUND_BY_IPYTHON = {"load_ipython_extension", "unload_ipython_extension"}
 PRIVATE_NAME_OF_A_CLASS = re.compile(r"_\w*[^_]\w*__\w+")
 WORD_START = r"(?:(?<![A-Za-z0-9_])|\\[abfnrtv]|\\[0-7]{1,3}|\\x[0-9a-fA-F]{2}|\\u[0-9a-fA-F]{4}|\\U[0-9a-fA-F]{8})"
 WORD_END = r"(?![A-Za-z0-9_])"
-PYTHON_SUFFIXES = {".py", ".pyw", ".pyx", ".pxd", ".pxi"}
-VIRTUAL_ENVIRONMENT_MARKERS = ("pyvenv.cfg", "bin/activate", "Scripts/activate.bat")
-CONFIGURATION_SUFFIXES = {
-    "", ".cfg", ".conf", ".html", ".in", ".ini", ".json", ".md", ".rst", ".toml", ".txt", ".xml", ".yaml", ".yml", ".zcml",
-}  # fmt: skip
-
-
-@dataclass(frozen=True)
-class Workspace:
-    root: Path
-    edited_file: Path
 
 
 def is_identifier(name: str) -> bool:
@@ -115,39 +100,3 @@ def _without_comments(file: SourceFile) -> str:
 def _code_of(data: bytes, text: str, python27: Python27) -> str:
     [report] = python27.reports_on([data])
     return text if "error" in report else _without_comments(SourceFile(data, report))
-
-
-def other_python_files(workspace: Workspace, mentions: re.Pattern[str], python27: Python27) -> list[tuple[str, str, Node | None]]:
-    """The name, text and syntax tree of every other Python file whose text matches; no tree if 2.7 cannot compile it."""
-    found = []
-    for path in files_of(workspace.root):
-        if path != workspace.edited_file:
-            data = path.read_bytes()
-            text = data.decode("latin-1")
-            if is_python(path, text) and mentions.search(text):
-                found.append((path.relative_to(workspace.root).as_posix(), text, data))
-    reports = python27.reports_on([data for _, _, data in found]) if found else []
-    return [
-        (name, text, None if "error" in report else Node(report["tree"]))
-        for (name, text, _), report in zip(found, reports, strict=True)
-    ]
-
-
-def files_of(root: Path) -> Iterator[Path]:
-    for directory, subdirectories, names in os.walk(root):
-        subdirectories[:] = [name for name in subdirectories if not _is_outside_the_program(Path(directory, name))]
-        for name in names:
-            path = Path(directory, name)
-            if path.suffix.lower() in PYTHON_SUFFIXES | CONFIGURATION_SUFFIXES and path.is_file():
-                yield path
-
-
-def _is_outside_the_program(directory: Path) -> bool:
-    """Caches, the data of version control, installed packages, and virtual environments."""
-    name = directory.name
-    is_environment = any((directory / marker).exists() for marker in VIRTUAL_ENVIRONMENT_MARKERS)
-    return name.startswith(".") or name in {"__pycache__", "site-packages", "dist-packages"} or is_environment
-
-
-def is_python(path: Path, text: str) -> bool:
-    return path.suffix.lower() in PYTHON_SUFFIXES or (text.startswith("#!") and "python" in text.partition("\n")[0])

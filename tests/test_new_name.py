@@ -5,7 +5,8 @@ import subprocess
 from pathlib import Path
 
 from riktigrefactor_py2.interpreter import Python27
-from riktigrefactor_py2.new_name import BUILTINS_OF_PYTHON_27, KEYWORDS_OF_PYTHON_27, files_of
+from riktigrefactor_py2.new_name import BUILTINS_OF_PYTHON_27, KEYWORDS_OF_PYTHON_27
+from riktigrefactor_py2.workspace import files_of
 
 
 def test_keywords_and_builtins_are_those_of_python27(python27: Python27) -> None:

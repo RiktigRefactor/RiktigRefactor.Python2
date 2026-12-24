@@ -6,7 +6,7 @@ import re
 
 from riktigrefactor_py2.extract_iife import Flow, end_of_line, flow_of_expression, flow_of_statements, is_in_parentheses
 from riktigrefactor_py2.interpreter import Python27
-from riktigrefactor_py2.new_name import Workspace, refuse_name_used_in_workspace, refuse_unusable_name
+from riktigrefactor_py2.new_name import refuse_name_used_in_workspace, refuse_unusable_name
 from riktigrefactor_py2.protocol import Position, RefusalError, TextEdit
 from riktigrefactor_py2.selection import SelectedExpression, SelectedStatements, selection_at
 from riktigrefactor_py2.source_file import TRIVIA, SourceFile, Token
@@ -18,6 +18,7 @@ from riktigrefactor_py2.unsafe_at_module_level import (
 from riktigrefactor_py2.unsafe_code import refuse_unsafe_module, refuse_unsafe_workspace
 from riktigrefactor_py2.variables import Variables
 from riktigrefactor_py2.verification import verify_method
+from riktigrefactor_py2.workspace import Workspace
 
 CONTINUES_A_STATEMENT = {"elif", "else", "except", "finally"}
 ENCODING_DECLARATION = re.compile(r"[ \t\f]*#.*coding[:=]")

@@ -8,7 +8,7 @@ from riktigrefactor_py2.evaluation_order import evaluated_before
 from riktigrefactor_py2.extract_iife import function_around, is_in_parentheses
 from riktigrefactor_py2.function_body_syntax import is_constant, refuse_changed_truth_tests, refuse_unsupported_syntax
 from riktigrefactor_py2.interpreter import Python27
-from riktigrefactor_py2.new_name import Workspace, is_identifier
+from riktigrefactor_py2.new_name import is_identifier
 from riktigrefactor_py2.protocol import Position, RefusalError, TextEdit
 from riktigrefactor_py2.selection import SelectedExpression, selection_at
 from riktigrefactor_py2.source_file import TRIVIA, SourceFile, Token
@@ -17,6 +17,7 @@ from riktigrefactor_py2.syntax_tree import EXPRESSION_KINDS, Node
 from riktigrefactor_py2.unsafe_code import refuse_unsafe_function_around, refuse_unsafe_module, refuse_unsafe_workspace
 from riktigrefactor_py2.variables import Variables
 from riktigrefactor_py2.verification import verify_variable
+from riktigrefactor_py2.workspace import Workspace
 
 
 def extract_variable(

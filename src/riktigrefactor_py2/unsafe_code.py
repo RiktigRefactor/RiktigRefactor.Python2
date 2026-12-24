@@ -6,11 +6,11 @@ import re
 from collections.abc import Iterator
 
 from riktigrefactor_py2.interpreter import Python27
-from riktigrefactor_py2.new_name import Workspace, other_python_files
 from riktigrefactor_py2.protocol import RefusalError
 from riktigrefactor_py2.source_file import TRIVIA, SourceFile
 from riktigrefactor_py2.syntax_tree import FUNCTION_SCOPES, Node
 from riktigrefactor_py2.variables import Use, Variables
+from riktigrefactor_py2.workspace import Workspace
 
 CODES_OF_BUILTINS = {
     "eval": "eval-in-function",
@@ -47,16 +47,17 @@ def refuse_unsafe_module(file: SourceFile, variables: Variables) -> None:
 
 def refuse_unsafe_workspace(workspace: Workspace, python27: Python27) -> None:
     """A function of another file can also look at the frame that called it, or be `eval` under another name."""
-    for name, text, tree in other_python_files(workspace, MAY_SEE_CALLERS, python27):
+    for other, tree in workspace.other_trees(MAY_SEE_CALLERS, python27):
         if tree is None:
             # It may be Cython. Whether it uses a builtin as a value cannot be told, so only the names of frames count.
-            if INSPECTS_FRAMES.search(text):
+            if INSPECTS_FRAMES.search(other.text):
                 raise RefusalError(
-                    "frame-inspection", f"{name} names what inspects stack frames, and CPython 2.7 cannot compile it to tell."
+                    "frame-inspection",
+                    f"{other.name} names what inspects stack frames, and CPython 2.7 cannot compile it to tell.",
                 )
             continue
         for code, message, _ in _sights_of_callers(tree, Variables(tree)):
-            raise RefusalError(code, f"{name} {message}")
+            raise RefusalError(code, f"{other.name} {message}")
 
 
 def _sights_of_callers(tree: Node, variables: Variables) -> Iterator[tuple[str, str, Node]]:
