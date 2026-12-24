@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "moved"
+  },
+  "spec": [
+    "Python 2.7 §2.4.1 String literals"
+  ],
+  "refuse": "docstring-in-selection"
+}

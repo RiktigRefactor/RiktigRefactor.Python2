@@ -6,14 +6,14 @@ import re
 
 from riktigrefactor_py2.evaluation_order import evaluated_before
 from riktigrefactor_py2.extract_iife import function_around, is_in_parentheses
-from riktigrefactor_py2.function_body_syntax import is_constant, refuse_changed_truth_tests, refuse_unsupported_syntax
+from riktigrefactor_py2.function_body_syntax import refuse_changed_truth_tests, refuse_part_of_constant, refuse_unsupported_syntax
 from riktigrefactor_py2.interpreter import Python27
 from riktigrefactor_py2.new_name import is_identifier
 from riktigrefactor_py2.protocol import Position, RefusalError, TextEdit
 from riktigrefactor_py2.selection import SelectedExpression, selection_at
 from riktigrefactor_py2.source_file import TRIVIA, SourceFile, Token
 from riktigrefactor_py2.stability import Stability
-from riktigrefactor_py2.syntax_tree import EXPRESSION_KINDS, Node
+from riktigrefactor_py2.syntax_tree import Node
 from riktigrefactor_py2.unsafe_code import (
     ProgramAccess,
     refuse_builtins_as_values,
@@ -44,7 +44,7 @@ def extract_variable(
     refuse_frames_everywhere(program)
     refuse_unsupported_syntax(file, [expression])
     refuse_changed_truth_tests(file, expression)
-    _refuse_part_of_constant(file, expression)
+    refuse_part_of_constant(file, expression)
     statement, earlier = evaluated_before(file, expression)
     if statement.kind == "Expr" and statement["value"] is expression:
         raise RefusalError("statement-not-supported", "The selection is a whole statement; its value is not used.", start)
@@ -64,17 +64,6 @@ def extract_variable(
     edits = [_new_assignment(selection, statement, new_name), _use_of_variable(selection, new_name)]
     verify_variable(file, statement, expression, file.with_edits(edits), new_name, python27)
     return edits
-
-
-def _refuse_part_of_constant(file: SourceFile, expression: Node) -> None:
-    for node in expression.ancestors():
-        if node.kind in EXPRESSION_KINDS and is_constant(node):
-            raise RefusalError(
-                "constant-expression",
-                "The selection is part of a constant, which CPython may compute once and share.",
-                file.start_of(node),
-                "Select the whole constant.",
-            )
 
 
 def _refuse_unusable_name(file: SourceFile, name: str, function: Node) -> None:

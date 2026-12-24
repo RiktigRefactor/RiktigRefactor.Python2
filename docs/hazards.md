@@ -105,9 +105,10 @@ The answers of this repo to the specification's [hazard list](https://github.com
 ### H-9: Constants
 
 - **Refused.** CPython 2.7 computes operators over literals when it compiles, and shares a tuple of literals as one object.
-  `refuse_constant` refuses a selection that is such a constant, and `_refuse_part_of_constant` a part of one.
+  `refuse_part_of_constant` refuses a part of such a constant; a whole constant is still computed once, in the new function.
+  Case: `extract-iife/expression/shared-tuple`.
   Cases: `extract-iife/refusals/constant-in-a-shared-tuple`, `extract-variable/refusals/part-of-a-shared-constant`.
-- A string that is the first statement of a function is its docstring; `flow_of_statements` refuses to move it or to make one.
+- A string that is the first statement of a function is its docstring; `_refuse_docstring` refuses to move it, and `extract_method` to make one.
   Cases: `extract-iife/refusals/docstring`, `extract-method/refusals/docstring`, `extract-variable/refusals/docstring-that-shares-its-line`.
 - Nothing else depends on an expression being constant: Python 2.7 has no constant declarations and no `match`.
 

@@ -6,7 +6,7 @@ from collections.abc import Callable
 
 from riktigrefactor_py2.protocol import RefusalError
 from riktigrefactor_py2.source_file import SourceFile
-from riktigrefactor_py2.syntax_tree import LOOPS, Node
+from riktigrefactor_py2.syntax_tree import EXPRESSION_KINDS, LOOPS, Node
 
 ALLOWED_EXPRESSIONS = {
     "BinOp", "UnaryOp", "BoolOp", "Compare", "IfExp",
@@ -69,6 +69,10 @@ CONSTANT_SYNTAX = {
 }  # fmt: skip
 
 
+GIVES_ONE_OF_ITS_PARTS = {"BoolOp", "Compare", "IfExp"}
+"""As `a or b`, or a comparison, which gives True or False: these make no new object."""
+
+
 def is_constant(expression: Node) -> bool:
     """Whether CPython 2.7 may compute the expression when it compiles, and share the object."""
     return all(
@@ -77,10 +81,15 @@ def is_constant(expression: Node) -> bool:
     )
 
 
-def refuse_constant(file: SourceFile, expression: Node) -> None:
-    """CPython 2.7 may compute a constant with the code around it."""
-    if is_constant(expression):
-        raise RefusalError("constant-expression", "The selection is a constant.", file.start_of(expression))
+def refuse_part_of_constant(file: SourceFile, expression: Node) -> None:
+    for node in expression.ancestors():
+        if node.kind in EXPRESSION_KINDS - GIVES_ONE_OF_ITS_PARTS and is_constant(node):
+            raise RefusalError(
+                "constant-expression",
+                "The selection is part of a constant, which CPython may compute once and share.",
+                file.start_of(node),
+                "Select the whole constant.",
+            )
 
 
 def refuse_changed_truth_tests(file: SourceFile, expression: Node) -> None:

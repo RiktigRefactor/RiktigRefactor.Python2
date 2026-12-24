@@ -15,7 +15,7 @@ from riktigrefactor_py2.dynamic_access import SEES_ITS_CALLER
 from riktigrefactor_py2.exception_state import refuse_visible_exception_state
 from riktigrefactor_py2.function_body_syntax import (
     refuse_changed_truth_tests,
-    refuse_constant,
+    refuse_part_of_constant,
     refuse_unsupported_syntax,
 )
 from riktigrefactor_py2.interpreter import Python27
@@ -109,6 +109,8 @@ def flow_of_expression(selection: SelectedExpression, variables: Variables, prog
     """Refuses unless the expression can run in a function that gets the variables it reads as arguments."""
     file, expression = selection.file, selection.expression
     function = function_around(file, expression)
+    if expression.parent.kind == "Expr":
+        _refuse_docstring(file, expression.parent, function)
     refuse_unsupported_syntax(file, [expression])
     refuse_names_added_at_run_time(file, expression)
     refuse_builtins_that_read_scopes(file, [expression], SEES_ITS_CALLER | READS_GLOBALS, "selection")
@@ -126,7 +128,7 @@ def flow_of_expression(selection: SelectedExpression, variables: Variables, prog
         if use.owner is function and use.variable not in assigned:
             raise _possibly_unbound(file, use)
         parameters.setdefault(use.variable, use.node["id"])
-    refuse_constant(file, expression)
+    refuse_part_of_constant(file, expression)
     refuse_changed_truth_tests(file, expression)
     return _checked_flow(file, expression, Flow(list(parameters.values()), [], "Expr"))
 
@@ -137,12 +139,7 @@ def flow_of_statements(selection: SelectedStatements, variables: Variables, prog
     function = function_around(file, statements[0])
     if function.kind != "FunctionDef":
         raise RefusalError("invalid-selection", "Statements must be in a function.", file.start_of(statements[0]))
-    if statements[0].kind == "Expr" and statements[0]["value"].kind == "Str":
-        raise RefusalError(
-            "docstring-in-selection",
-            "The first selected statement is a string, which would become a docstring or stop being one.",
-            file.start_of(statements[0]),
-        )
+    _refuse_docstring(file, statements[0], function)
     ends_the_function = statements[-1] is function["body"][-1]
     refuse_unsupported_syntax(file, statements, also_allowed=frozenset({"Return"} if ends_the_function else ()))
     returns = any(node.kind == "Return" for statement in statements for node in statement.walk())
@@ -224,6 +221,15 @@ def _variables_of_list_comprehensions(file: SourceFile, expression: Node, functi
                 "Select whole statements.",
             )
     return bound
+
+
+def _refuse_docstring(file: SourceFile, statement: Node, function: Node) -> None:
+    if function.kind == "FunctionDef" and statement is function["body"][0] and is_string_statement(statement):
+        raise RefusalError("docstring-in-selection", "The selection has the docstring of the function.", file.start_of(statement))
+
+
+def is_string_statement(statement: Node) -> bool:
+    return statement.kind == "Expr" and statement["value"].kind == "Str"
 
 
 def _is_generator(function: Node) -> bool:

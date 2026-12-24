@@ -4,7 +4,14 @@ from __future__ import annotations
 
 import re
 
-from riktigrefactor_py2.extract_iife import Flow, end_of_line, flow_of_expression, flow_of_statements, is_in_parentheses
+from riktigrefactor_py2.extract_iife import (
+    Flow,
+    end_of_line,
+    flow_of_expression,
+    flow_of_statements,
+    is_in_parentheses,
+    is_string_statement,
+)
 from riktigrefactor_py2.interpreter import Python27
 from riktigrefactor_py2.new_name import refuse_name_used_in_workspace, refuse_unusable_name
 from riktigrefactor_py2.protocol import Position, RefusalError, TextEdit
@@ -43,6 +50,12 @@ def extract_method(
         flow = flow_of_expression(selection, variables, program)
     else:
         selected = selection.statements
+        if is_string_statement(selected[0]):
+            raise RefusalError(
+                "docstring-in-selection",
+                "The selection starts with a string, which would become the docstring of the new function.",
+                file.start_of(selected[0]),
+            )
         flow = flow_of_statements(selection, variables, program)
     refuse_private_names(file, selected)
     refuse_star_import(file)
