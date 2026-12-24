@@ -68,8 +68,9 @@ The answers of this repo to the specification's [hazard list](https://github.com
   A method that they reach through an object is a [limitation](extract-method.md#limitations), as a method that reads frames is.
   Cases: `extract-method/refusals/module-namespace-is-listed`, `module-is-found-through-sys-modules`, `another-file-uses-sys-modules`, `another-file-evaluates-code`, `module-is-used-as-a-value`, `module-comes-from-a-string`, `del-method-runs-at-exit`, `function-called-by-del-in-another-file-runs-at-exit`, `generator-that-goes-on-after-it-is-closed`; `extract-method/expression/limitation-del-method-calls-the-method-of-a-subclass`, `limitation-suspended-generator-calls-a-method`, `limitation-weak-reference-callback-calls-a-method`.
 - Global variables, Variable: **Refused.**
-  `Stability` takes a global or a builtin as stable only when nothing in the workspace can assign it again.
-  Cases: `extract-variable/refusals/global-function-replaced-by-another-module`, `builtin-replaced-through-its-module`, `builtin-replaced-through-the-builtins-dictionary`, `computed-attribute-name-in-another-module`, `importing-a-submodule-replaces-the-function`.
+  `Stability` takes a global or a builtin as stable only when no code of the workspace that the tool can follow assigns it again.
+  A builtin that is replaced through a dictionary, and `mock.patch` with a string, are [limitations](extract-variable.md#limitations).
+  Cases: `extract-variable/refusals/global-function-replaced-by-another-module`, `builtin-replaced-through-its-module`, `builtin-in-a-file-with-a-star-import`, `computed-attribute-name-in-another-module`, `importing-a-submodule-replaces-the-function`; `extract-variable/expression/limitation-builtin-replaced-through-the-builtins-dictionary`.
 - Attributes: **Preserved.** No refactoring changes an attribute or the object it is looked up on; the order of the lookups is under H-7.
 - Code outside the workspace, and a name computed for `getattr` to find `eval`, are a [limitation](extract-iife.md#limitations).
 

@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "items"
+  },
+  "spec": [
+    "Python 2.7 §6.12 The import statement"
+  ],
+  "refuse": "evaluation-order-changes",
+  "naiveShouldFail": true
+}

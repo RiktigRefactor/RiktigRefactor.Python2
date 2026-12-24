@@ -1,8 +1,8 @@
-from plugins import install
+from tools import *
 
 
 def load():
-    install("le" + "n", lambda items: 99)
+    tools.replace()
     return [1]
 
 

@@ -50,7 +50,7 @@ def extract_variable(
         raise RefusalError("statement-not-supported", "The selection is a whole statement; its value is not used.", start)
     _refuse_unusable_name(file, new_name, function)
 
-    stability = Stability(file, variables, statement, [*earlier, expression], workspace, python27)
+    stability = Stability(file, variables, statement, [*earlier, expression], program)
     if not stability.is_stable(expression):
         for node in earlier:
             if not stability.is_stable(node):

@@ -60,12 +60,9 @@ def refuse_unusable_name(file: SourceFile, name: str) -> None:
 def refuse_name_used_in_workspace(name: str, workspace: Workspace, python27: Python27) -> None:
     """Another file could import the name from the module, or set it there, or be a submodule that has it."""
     edited_file = workspace.edited_file
-    module = edited_file.stem
-    if module == "__init__":
-        module = edited_file.parent.name
-        for entry in edited_file.parent.iterdir():
-            if entry.name.partition(".")[0] == name:
-                raise _taken(f"The package may have a submodule `{name}`: {entry.name}.")
+    module = edited_file.parent.name if edited_file.stem == "__init__" else edited_file.stem
+    if name in names_of_submodules(workspace):
+        raise _taken(f"The package may have a submodule `{name}`.")
     path_of_name = re.compile(WORD_START + re.escape(module) + r"[.:]" + name + WORD_END)
     for path in files_of(workspace.root):
         if path == edited_file:
@@ -78,6 +75,13 @@ def refuse_name_used_in_workspace(name: str, workspace: Workspace, python27: Pyt
             is_used = path_of_name.search(text) is not None
         if is_used:
             raise _taken(f"{path.relative_to(workspace.root).as_posix()} has the name `{name}`.")
+
+
+def names_of_submodules(workspace: Workspace) -> set[str]:
+    """What the directory of the package may have as submodules; importing one assigns a global variable of the package."""
+    if workspace.edited_file.stem != "__init__":
+        return set()
+    return {entry.name.partition(".")[0] for entry in workspace.edited_file.parent.iterdir()} - {"__init__"}
 
 
 def _taken(message: str) -> RefusalError:

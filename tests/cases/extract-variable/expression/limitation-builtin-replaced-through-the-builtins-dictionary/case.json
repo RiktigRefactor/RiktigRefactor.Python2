@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "loaded"
+  },
+  "spec": [
+    "Python 2.7 §4.1 Naming and binding"
+  ],
+  "notes": "Documents a limitation (docs/extract-variable.md#limitations): a builtin that is replaced through a dictionary is not noticed. If install ran in load, count would call the old len before the extraction, and the new one after it. The program installs it before."
+}

@@ -39,13 +39,15 @@ Evaluating a stable expression has no effect, cannot raise, and gives the same v
 In `shop.price(load())`, Python looks up `shop.price` first, and `load()` could replace it, so `load()` is refused.
 In `show(load())` it is accepted when `show` is stable.
 
-These could assign a global variable from elsewhere, when any Python file of the workspace has them:
+These could assign a global variable from elsewhere:
 
-- an assignment to an attribute with that name, a keyword argument with that name, or a string that is or ends with it;
-- `setattr` with a computed name, `globals`, `vars`, `__dict__`, `__builtins__`, `exec`, `eval`, `reload`, and the like;
-- the name or one of these words, in a file that CPython 2.7 cannot compile.
+- in any Python file of the workspace: `eval`, `exec`, `execfile`, `input`, `compile`, `__import__`, `importlib.import_module`, `sys.modules`, or an import of `__main__`;
+- the module used as a value in any file, as in `setattr(order, name, value)` or `reload(order)`, or an assignment such as `order.show = ...`;
+- `globals`, `locals`, `vars`, or `import *` in the module itself;
+- for a builtin, also an assignment to an attribute with that name, or a call of `setattr` or `delattr`, in any file;
+- the name of the module, in a file that CPython 2.7 cannot compile.
 
-In an `__init__.py` no global variable is stable, because importing a submodule assigns one.
+In an `__init__.py`, a name that a submodule may have is not stable, because importing the submodule assigns it.
 
 ## The name
 
@@ -86,7 +88,7 @@ RiktigRefactor.Python refuses the same for Python 3.
 - The variable keeps the value alive until the function ends or assigns it again.
   So a file is closed later, a `__del__` method runs later, and so does the `finally` of an unfinished generator.
   In `open(path, "w").write(text)`, extracting `open(path, "w")` leaves the text unwritten until then.
-- Code outside the workspace that assigns a global variable, and names computed for a library such as `mock`, are not noticed.
+- Code outside the workspace that assigns a global variable is not noticed, and neither is a string that names one, as in `mock.patch("order.show")`, or a builtin that is replaced through a dictionary, as in `__builtins__[name] = value`.
 - Line numbers change.
 - Code that finds `eval`, `locals`, or a stack frame by a computed name is not noticed.
 - Only the selected occurrence is replaced.

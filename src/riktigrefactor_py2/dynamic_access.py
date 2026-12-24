@@ -87,8 +87,11 @@ class DynamicAccess:
     modules_used_as_values: set[tuple[str, ...]] = field(default_factory=set)
     set_on_modules: set[tuple[tuple[str, ...], str]] = field(default_factory=set)
     set_on_anything: set[str] = field(default_factory=set)
+    text_without_a_tree: str = ""
 
     def uses_as_value(self, module: tuple[str, ...]) -> bool:
+        if self.text_without_a_tree:
+            return re.search(rf"\b{re.escape(module[-1])}\b", self.text_without_a_tree) is not None
         return any(may_be_the_same_module(module, used) for used in self.modules_used_as_values)
 
     def sets_on(self, module: tuple[str, ...], name: str) -> bool:
@@ -116,7 +119,11 @@ def may_be_the_same_module(one: tuple[str, ...], other: tuple[str, ...]) -> bool
 
 def dynamic_access_in_text(text: str) -> DynamicAccess:
     """For a file that CPython 2.7 cannot compile, such as Cython: by its words, so it cannot tell a builtin used as a value."""
-    found = DynamicAccess()
+    found = DynamicAccess(
+        text_without_a_tree=text,
+        calls_setattr=re.search(r"\b(?:setattr|delattr)\b", text) is not None,
+        set_on_anything=set(re.findall(r"\.(\w+)\s*=(?!=)", text)),
+    )
     frames = _FRAME_WORDS.search(text)
     if frames:
         found.gives_frames.append(Use("frame-inspection", f"names `{frames[0]}`, and CPython 2.7 cannot compile it", None))
