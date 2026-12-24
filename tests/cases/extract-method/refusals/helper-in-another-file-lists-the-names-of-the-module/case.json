@@ -1,0 +1,10 @@
+{
+  "options": {
+    "newName": "moved"
+  },
+  "spec": [
+    "Python 2.7 §4.1 Naming and binding"
+  ],
+  "refuse": "dynamic-access-possible",
+  "naiveShouldFail": true
+}

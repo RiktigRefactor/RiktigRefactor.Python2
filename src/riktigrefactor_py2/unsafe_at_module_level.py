@@ -17,27 +17,28 @@ PRIVATE_NAME = re.compile(r"__\w*(?<!__)")
 FIELDS_WITH_NAMES = ("id", "attr", "asname", "name")
 
 
-def refuse_dynamic_access_to_globals(program: ProgramAccess) -> None:
-    """Refuses a program that may list the names of the module, find one by its spelling, or set one."""
-    everywhere = program.everywhere()
-    for name, access in everywhere:
+def refuse_dynamic_access_to_globals(program: ProgramAccess, selected: Node) -> None:
+    """Refuses when the function around the selection leads to code that may list, find, or set names of the module."""
+    reached = program.reached_from_function_around(selected)
+    lists_a_namespace = any(access.lists_a_namespace for access in reached)
+    may_change_any_module = any(access.may_change_any_module for access in reached)
+    for access in reached:
         for use in access.reaches_any_globals:
-            raise program.refusal(name, use, "it could find or list the names of the module")
+            raise program.refusal_of_reached(use, selected, "it could find or list the names of the module")
+        for use in access.reaches_own_globals:
+            if program.is_in_the_file(use.node):
+                raise program.refusal_of_reached(use, selected, "it could list the names of the module")
         if access.uses_as_value(program.workspace.edited_module):
             raise RefusalError(
                 "dynamic-access-possible",
-                f"{name or 'The file'} uses the module as a value, so any code could list its names or set them.",
+                "The function around the selection, or code that it names, uses the module as a value; "
+                "any code could list its names or set them.",
+                program.file.start_of(selected),
             )
-    for use in program.here.reaches_own_globals:
-        raise program.refusal(None, use, "it could list the names of the module")
-    if any(access.lists_a_namespace for _, access in everywhere):
-        for name, access in everywhere:
-            for use in access.gets_modules_by_name:
-                raise program.refusal(name, use, "it could get this module, and the program lists the names of an object")
-    if any(access.may_change_any_module for _, access in everywhere):
-        for name, access in everywhere:
-            for use in access.sets_a_computed_name:
-                raise program.refusal(name, use, "it could set the name of the new function")
+        for use in access.gets_modules_by_name if lists_a_namespace else ():
+            raise program.refusal_of_reached(use, selected, "it could get this module, and list its names")
+        for use in access.sets_a_computed_name if may_change_any_module else ():
+            raise program.refusal_of_reached(use, selected, "it could set the name of the new function")
 
 
 def refuse_private_names(file: SourceFile, selected: list[Node]) -> None:

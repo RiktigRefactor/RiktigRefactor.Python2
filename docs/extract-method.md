@@ -45,28 +45,26 @@ Directories whose name starts with a dot, `site-packages` and `dist-packages`, a
 
 ## Code that finds the function by its name
 
-The module gets a new global variable, so the tool also refuses when a Python file of the workspace:
+The module gets a new global variable, and some code runs in another function than before.
+So the tool also refuses when the function around the selection, or a function or class that it names, directly or through others in any Python file of the workspace:
 
 - uses `eval`, `exec`, `execfile`, `input`, `compile`, or `sys.modules`;
-- uses `func_globals`, `f_globals`, or `__globals__`;
+- uses stack frames, tracebacks, or closures, which lead to namespaces: `sys._getframe`, `sys.exc_info`, `inspect.stack`, `f_locals`, `tb_frame`, `gc.get_objects`, `func_globals`, and the like;
 - imports `__main__`, or lists the names of an imported module, as in `vars(os)`;
 - uses the module as a value;
-- gets a module by its name (`__import__`, `reload`, `importlib`, `imp`, `runpy`), when some file also lists the names of an object (`vars`, `dir`, `__dict__`).
+- uses `globals`, `locals`, or `vars` in the module itself;
+- gets a module by its name (`__import__`, `reload`, `importlib`, `imp`, `runpy`), when it or other code that is reached also lists the names of an object (`vars`, `dir`, `__dict__`).
 
-The module itself may not use `globals`, `locals`, or `vars`.
-
-The tool also refuses when the function around the selection, or a function or class that it names, directly or through others in any Python file of the workspace,
-uses stack frames, tracebacks, or closures: `sys._getframe`, `sys.exc_info`, `inspect.stack`, `f_locals`, `tb_frame`, `gc.get_objects`, and the like.
 A function inside another one counts as part of it.
-
-RiktigRefactor.Python refuses all of these for the whole workspace, for Python 3.
+Code that these names do not lead to is a [limitation](#limitations).
+RiktigRefactor.Python refuses these for the whole workspace, for Python 3.
 
 ## Why behavior is preserved
 
 1. The code behaves the same in a function that captures nothing, by the argument of [Extract Non-capturing Lambda / IIFE](extract-iife.md#why-behavior-is-preserved).
 1. The function has the same module globals, and names that mean something else outside a class (`__x`) are refused.
 1. The function exists before anything can call the code around the selection, and defining it only binds one new name.
-1. Nothing in the workspace spells that name, and a file that can reach its globals by a computed name is refused.
+1. Nothing in the workspace spells that name, and the tool refuses when the function around the selection leads to code that can reach its globals by a computed name.
 1. The function still exists when the code runs.
    When the interpreter exits, CPython 2.7 sets global variables to `None` before it deletes the last objects.
    So the tool refuses when the selection is in code that runs then, or in a function that such code names, directly or through others, in any Python file of the workspace:
@@ -80,13 +78,17 @@ RiktigRefactor.Python refuses all of these for the whole workspace, for Python 3
 
 Besides the [limitations of Extract Non-capturing Lambda / IIFE](extract-iife.md#limitations):
 
-- Code in another file that lists the names of the module, or computes the name, can see the function.
+- Code that lists the names of the module, or computes the name, can see the function, as in `dir(order)`, `globals().keys()`, `inspect.getmembers(sys.modules["order"])`, or `eval`.
+  Only names are followed from the function around the selection, so the tool does not notice such code elsewhere, in the same file or in another, or in a method.
+- A file that the program runs with `execfile`, such as its settings, gives the program the new function too.
 - A `__del__` method, a callback, or a suspended generator that reaches the function around the selection as an attribute of an object, as in `shop.close()`, or as a method that a subclass overrides, is not followed.
   When it runs because the interpreter exits, the call fails.
 - Code that reads a stack frame or a traceback sees the new function and its variables.
-  Only names are followed from the function around the selection, so the tool does not notice a method that does so, as in `log.caller()`, a caller of the function that catches its exception, or a file that CPython 2.7 cannot compile.
-- A daemon thread, or a module that is deleted from `sys.modules`, could call the code when the function is gone.
+  The tool does not notice a method that does so, as in `log.caller()`, a caller of the function that catches its exception, or a file that CPython 2.7 cannot compile.
+- When a module is deleted from `sys.modules`, or replaced there as in `sys.modules[__name__] = Order()`, and nothing else refers to it, CPython 2.7 sets its global variables to `None`.
+  Then a call of the code fails, because the new function is gone.
+- A daemon thread could call the code when the function is gone.
   So could code that runs at exit in an installed package, or in a file that CPython 2.7 cannot compile.
 - The code object of the function around the selection, run with other globals as `types.FunctionType(f.func_code, {})` does, does not find the new function.
-- `execfile` with separate globals and locals defines functions that cannot find each other.
+- `execfile` with separate globals and locals defines functions that cannot find each other, so a call of the code fails.
 - A Python script without a suffix or a `#!python` line is read as a text file, not as Python.

@@ -100,34 +100,28 @@ def test_code_that_the_function_names(
 
 
 @pytest.mark.parametrize(
-    ("code", "extract_method"),
+    "code",
     [
-        ("sys.exc_info()", None),
-        ("sys._getframe()", None),
-        ("getattr(x, 'f_locals')", None),
-        ("eval(x)", DYNAMIC),
-        ("sys.modules", DYNAMIC),
-        ("f.func_globals", DYNAMIC),
-        ("vars(os)", DYNAMIC),
-        ("__import__(x), x.__dict__", DYNAMIC),
+        "sys.exc_info()",
+        "sys._getframe()",
+        "getattr(x, 'f_locals')",
+        "eval(x)",
+        "sys.modules",
+        "f.func_globals",
+        "vars(os)",
+        "__import__(x), x.__dict__",
     ],
 )
-def test_code_that_the_function_does_not_name(tmp_path: Path, python27: Python27, code: str, extract_method: str | None) -> None:
-    assert refusals(tmp_path, python27, ORDER, OTHER.format(code)) == [None, extract_method, None]
+def test_code_that_the_function_does_not_name(tmp_path: Path, python27: Python27, code: str) -> None:
+    assert refusals(tmp_path, python27, ORDER, OTHER.format(code)) == [None, None, None]
 
 
 @pytest.mark.parametrize("code", ["globals()", "locals()", "vars(x)"])
 def test_code_that_only_matters_in_the_same_file(tmp_path: Path, python27: Python27, code: str) -> None:
-    assert refusals(tmp_path, python27, ORDER + OTHER.format(code), "") == [None, DYNAMIC, None]
+    order = ORDER.replace("return cost", "return other(cost, qty)")
+    assert refusals(tmp_path, python27, order + OTHER.format(code), "") == [None, DYNAMIC, None]
 
 
-@pytest.mark.parametrize(
-    ("code", "expected"),
-    [
-        ("print(f'{x}')", [None, None, None]),
-        ("print(f'{sys.exc_info()}')", [None, None, None]),
-        ("print(f'{eval(x)}')", [None, DYNAMIC, None]),
-    ],
-)
-def test_file_that_python27_cannot_compile(tmp_path: Path, python27: Python27, code: str, expected: list[str | None]) -> None:
-    assert refusals(tmp_path, python27, ORDER, f"{code}\n") == expected
+@pytest.mark.parametrize("code", ["f'{x}'", "f'{sys.exc_info()}'", "f'{eval(x)}'"])
+def test_file_that_python27_cannot_compile(tmp_path: Path, python27: Python27, code: str) -> None:
+    assert refusals(tmp_path, python27, ORDER, f"print({code})\n") == [None, None, None]

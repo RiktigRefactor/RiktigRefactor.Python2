@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "moved"
+  },
+  "spec": [
+    "Python 2.7 §4.1 Naming and binding"
+  ],
+  "notes": "Documents a limitation (docs/extract-method.md#limitations): the function does not name the code that finds its module and looks a name up in it. The program does not look up the name of the new function."
+}

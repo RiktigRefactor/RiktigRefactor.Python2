@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "moved"
+  },
+  "spec": [
+    "Python 2.7 §4.1 Naming and binding"
+  ],
+  "notes": "Documents a limitation (docs/extract-method.md#limitations): the module lists its own names outside the function. The program only uses that total is among them."
+}

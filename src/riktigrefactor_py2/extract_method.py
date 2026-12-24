@@ -59,7 +59,7 @@ def extract_method(
         flow = flow_of_statements(selection, variables, program)
     refuse_private_names(file, selected)
     refuse_frames_reached_from_function_around(program, selected[0])
-    refuse_dynamic_access_to_globals(program)
+    refuse_dynamic_access_to_globals(program, selected[0])
     refuse_code_that_runs_at_exit(program, selected[0])
     refuse_unusable_name(file, new_name)
     refuse_star_imports(new_name, program)

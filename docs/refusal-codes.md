@@ -11,7 +11,7 @@ Codes are stable; messages may change.
 | `declaration-escapes` | Only the selection assigns a variable that the rest of the function uses, and the call would not assign it, so the rest would read a global variable. |
 | `deletes-variable` | The selection deletes a variable. |
 | `docstring-in-selection` | The selection has a docstring, or for Extract Method starts with a string that would become one. |
-| `dynamic-access-possible` | Code of the workspace could find or list the names of the module, for example with `eval`, `globals()`, or `sys.modules`; or the selection uses `globals`. |
+| `dynamic-access-possible` | The function around the selection, or code that it names, could find or list the names of the module, for example with `eval`, `globals()`, or `sys.modules`; or the selection uses `globals`. |
 | `eval-in-function` | The selection, or the function around selected statements, uses `eval` or `input`, or a Python file of the workspace uses one as a value. |
 | `evaluated-conditionally` | The selection might not be evaluated exactly once each time its statement runs. |
 | `evaluation-order-changes` | The statement evaluates something before the selection, and swapping them may show. |

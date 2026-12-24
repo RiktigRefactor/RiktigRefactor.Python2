@@ -64,8 +64,7 @@ class Use:
     code: str
     description: str
     """After the name of the file, as in "uses `sys.modules`"."""
-    node: Node | None
-    """None in a file without a tree."""
+    node: Node
 
 
 @dataclass
@@ -117,18 +116,12 @@ def may_be_the_same_module(one: tuple[str, ...], other: tuple[str, ...]) -> bool
 
 def dynamic_access_in_text(text: str) -> DynamicAccess:
     """For a file that CPython 2.7 cannot compile, such as Cython: by its words, so it cannot tell a builtin used as a value."""
-    found = DynamicAccess(
+    return DynamicAccess(
         text_without_a_tree=text,
+        may_change_any_module=_GLOBALS_WORDS.search(text) is not None,
         calls_setattr=re.search(r"\b(?:setattr|delattr)\b", text) is not None,
         set_on_anything=set(re.findall(r"\.(\w+)\s*=(?!=)", text)),
     )
-    globals_ = _GLOBALS_WORDS.search(text)
-    if globals_:
-        found.reaches_any_globals.append(
-            Use("dynamic-access-possible", f"names `{globals_[0]}`, and CPython 2.7 cannot compile it", None)
-        )
-        found.may_change_any_module = True
-    return found
 
 
 def dynamic_access_in(code: Node, imports: ImportedNames | None = None) -> DynamicAccess:

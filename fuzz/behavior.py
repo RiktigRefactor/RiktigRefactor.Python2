@@ -88,7 +88,7 @@ class Manager(object):
 """
 
 FRAMES_REFUSE = {"extract-method", "extract-variable"}
-"""They refuse every program that uses `sys.exc_info`, so their programs must do without."""
+"""They refuse a function that names `seen`, which uses `sys.exc_info`, so in their programs it must do without."""
 PRELUDE_WITHOUT_FRAMES = PRELUDE.replace("sys.exc_info()[:2]", "0")
 
 RUNNER = """

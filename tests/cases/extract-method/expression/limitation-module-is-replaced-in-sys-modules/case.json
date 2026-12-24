@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "moved"
+  },
+  "spec": [
+    "Python 2.7 §3.2 The standard type hierarchy"
+  ],
+  "notes": "Documents a limitation (docs/extract-method.md#limitations): CPython 2.7 sets the global variables of a module to None when nothing refers to the module any more, as when another object takes its place in sys.modules. The function does not name the code that does this. The program keeps the module."
+}

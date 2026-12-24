@@ -65,9 +65,12 @@ The answers of this repo to the specification's [hazard list](https://github.com
   Cases: `extract-iife/refusals/eval-reads-a-local`, `exec-adds-a-local`, `locals`, `eval-under-another-name`, `eval-under-another-name-in-another-file`, `frame-inspection-by-a-helper`, `frame-inspection-by-a-helper-in-another-file`, `star-import-in-the-function`, `extract-variable/refusals/locals-shows-the-new-variable`.
 - Global variables, Method: **Refused.**
   The new function is found through a global variable each time it is called.
-  `refuse_dynamic_access_to_globals` refuses a program that can reach the globals of the module by a computed name, and `refuse_code_that_runs_at_exit` refuses when the variable may already be `None`: in `__del__`, a callback of a weak reference, or a clause that a suspended generator runs when it is closed, and in what they name.
+  `refuse_dynamic_access_to_globals` follows names from the whole function, and refuses when they lead to code that can reach the globals of the module by a computed name.
+  Such code elsewhere is a [limitation](extract-method.md#limitations).
+  `refuse_code_that_runs_at_exit` refuses when the variable may already be `None`: in `__del__`, a callback of a weak reference, or a clause that a suspended generator runs when it is closed, and in what they name.
   A method that they reach through an object is a [limitation](extract-method.md#limitations), as a method that reads frames is.
-  Cases: `extract-method/refusals/module-namespace-is-listed`, `module-is-found-through-sys-modules`, `another-file-uses-sys-modules`, `another-file-evaluates-code`, `module-is-used-as-a-value`, `module-comes-from-a-string`, `del-method-runs-at-exit`, `function-called-by-del-in-another-file-runs-at-exit`, `generator-that-goes-on-after-it-is-closed`; `extract-method/expression/limitation-del-method-calls-the-method-of-a-subclass`, `limitation-suspended-generator-calls-a-method`, `limitation-weak-reference-callback-calls-a-method`.
+  Cases: `extract-method/refusals/function-lists-the-names-of-its-module`, `helper-in-another-file-lists-the-names-of-the-module`, `helper-lists-the-global-variables`, `function-passes-its-module-to-other-code`, `del-method-runs-at-exit`, `function-called-by-del-in-another-file-runs-at-exit`, `generator-that-goes-on-after-it-is-closed`; `extract-method/expression/limitation-del-method-calls-the-method-of-a-subclass`, `limitation-suspended-generator-calls-a-method`, `limitation-weak-reference-callback-calls-a-method`.
+  Cases of code that the function does not name: `extract-method/expression/limitation-module-namespace-is-listed`, `limitation-module-is-found-through-sys-modules`, `limitation-another-file-uses-sys-modules`, `limitation-another-file-evaluates-code`, `limitation-module-is-used-as-a-value`, `limitation-module-comes-from-a-string`, `limitation-file-is-run-as-configuration`, `limitation-file-is-run-with-separate-locals`, `limitation-module-is-replaced-in-sys-modules`.
 - Global variables, Variable: **Refused.**
   `Stability` takes a global or a builtin as stable only when no code of the workspace that the tool can follow assigns it again.
   A builtin that is replaced through a dictionary, and `mock.patch` with a string, are [limitations](extract-variable.md#limitations).
@@ -208,9 +211,9 @@ The answers of this repo to the specification's [hazard list](https://github.com
 - Python 2.7 has no conditional compilation; code under `if sys.platform` or `if __debug__` is parsed like any other.
   `python -O` leaves out `assert`, where Variable refuses.
   Case: `extract-variable/refusals/assert-is-left-out-when-optimized`.
-- A Python file that CPython 2.7 cannot compile is read as text: **Refused** when it has the new name, or for Method a name that gives globals.
-  For Variable, a global is not stable when it has such a name.
-  A name in it that gives frames is a [limitation](extract-method.md#limitations).
+- A Python file that CPython 2.7 cannot compile is read as text: **Refused** when it has the new name.
+  For Variable, a global is not stable when it has a name that gives globals.
+  For Method, code in it that can reach globals or frames is a [limitation](extract-method.md#limitations).
   Its code that runs at exit is a [limitation](extract-method.md#limitations).
   A file that is not Python is searched for `module.name` only.
 - Dot directories, `site-packages`, `dist-packages`, and virtual environments are not read, and neither is a Python script without a suffix or a `#!` line: a [limitation](extract-method.md#limitations).

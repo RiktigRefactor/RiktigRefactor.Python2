@@ -46,11 +46,13 @@ class ProgramAccess:
         position = self.file.start_of(use.node) if name is None else None
         return RefusalError(use.code, f"{name or 'The file'} {use.description}; {consequence}.", position)
 
+    def is_in_the_file(self, node: Node) -> bool:
+        return any(ancestor is self.file.tree for ancestor in node.ancestors())
+
     def refusal_of_reached(self, use: Use, selected: Node, consequence: str) -> RefusalError:
         """At the use when it is in the edited file, and otherwise at the selection."""
-        is_here = use.node is not None and self.file.tree in use.node.ancestors()
         message = f"The function around the selection, or code that it names, {use.description}; {consequence}."
-        return RefusalError(use.code, message, self.file.start_of(use.node if is_here else selected))
+        return RefusalError(use.code, message, self.file.start_of(use.node if self.is_in_the_file(use.node) else selected))
 
 
 def refuse_mixed_indentation(file: SourceFile) -> None:

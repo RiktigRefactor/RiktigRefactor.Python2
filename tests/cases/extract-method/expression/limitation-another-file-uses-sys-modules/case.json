@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "moved"
+  },
+  "spec": [
+    "Python 2.7 §5.3.4 Calls"
+  ],
+  "notes": "Documents a limitation (docs/extract-method.md#limitations): the function does not name the code that lists the names of the module. The program only uses that total is among them."
+}
