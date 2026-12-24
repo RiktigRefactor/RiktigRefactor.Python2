@@ -1,6 +1,6 @@
 {
   "options": {
-    "newName": "double"
+    "newName": "_double"
   },
   "spec": [
     "Python 2.7 §6.12 The import statement"

@@ -4,10 +4,9 @@ from __future__ import annotations
 
 import re
 
-from riktigrefactor_py2.interpreter import Python27
 from riktigrefactor_py2.protocol import RefusalError
 from riktigrefactor_py2.source_file import SourceFile
-from riktigrefactor_py2.workspace import Workspace, files_of, is_python
+from riktigrefactor_py2.workspace import Workspace
 
 KEYWORDS_OF_PYTHON_27 = """
     and as assert break class continue def del elif else except exec finally for from global if import in is lambda not
@@ -49,32 +48,12 @@ def refuse_unusable_name(file: SourceFile, name: str) -> None:
     if FOUND_BY_TEST_FRAMEWORKS.fullmatch(name) or name in FOUND_BY_IPYTHON:
         raise RefusalError("function-name-has-a-role", f"A framework looks up functions with names like `{name}`.")
     if name in {*BUILTINS_OF_PYTHON_27.split(), *BUILTINS_ELSEWHERE}:
-        raise _taken(f"`{name}` is a builtin.")
-    mention = _mention(_without_comments(file), name)
+        raise name_taken(f"`{name}` is a builtin.")
+    mention = mention_of(_without_comments_and_strings(file), name)
     if mention is not None:
         raise RefusalError(
             "function-name-taken", f"The file already has the name `{name}`.", file.position_of(mention), "Choose another name."
         )
-
-
-def refuse_name_used_in_workspace(name: str, workspace: Workspace, python27: Python27) -> None:
-    """Another file could import the name from the module, or set it there, or be a submodule that has it."""
-    edited_file = workspace.edited_file
-    module = edited_file.parent.name if edited_file.stem == "__init__" else edited_file.stem
-    if name in names_of_submodules(workspace):
-        raise _taken(f"The package may have a submodule `{name}`.")
-    path_of_name = re.compile(WORD_START + re.escape(module) + r"[.:]" + name + WORD_END)
-    for path in files_of(workspace.root):
-        if path == edited_file:
-            continue
-        data = path.read_bytes()
-        text = data.decode("latin-1")
-        if is_python(path, text):
-            is_used = _mention(text, name) is not None and _mention(_code_of(data, text, python27), name) is not None
-        else:
-            is_used = path_of_name.search(text) is not None
-        if is_used:
-            raise _taken(f"{path.relative_to(workspace.root).as_posix()} has the name `{name}`.")
 
 
 def names_of_submodules(workspace: Workspace) -> set[str]:
@@ -84,23 +63,18 @@ def names_of_submodules(workspace: Workspace) -> set[str]:
     return {entry.name.partition(".")[0] for entry in workspace.edited_file.parent.iterdir()} - {"__init__"}
 
 
-def _taken(message: str) -> RefusalError:
+def name_taken(message: str) -> RefusalError:
     return RefusalError("function-name-taken", message, None, "Choose another name.")
 
 
-def _mention(text: str, name: str) -> int | None:
+def mention_of(text: str, name: str) -> int | None:
     match = re.search(WORD_START + name + WORD_END, text)
     return match.start() if match else None
 
 
-def _without_comments(file: SourceFile) -> str:
+def _without_comments_and_strings(file: SourceFile) -> str:
     text = file.text
     for token in file.tokens:
-        if token.kind == "COMMENT":
+        if token.kind in {"COMMENT", "STRING"}:
             text = text[: token.start] + " " * (token.end - token.start) + text[token.end :]
     return text
-
-
-def _code_of(data: bytes, text: str, python27: Python27) -> str:
-    [report] = python27.reports_on([data])
-    return text if "error" in report else _without_comments(SourceFile(data, report))

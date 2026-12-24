@@ -13,7 +13,8 @@ from riktigrefactor_py2.extract_iife import (
     is_string_statement,
 )
 from riktigrefactor_py2.interpreter import Python27
-from riktigrefactor_py2.new_name import refuse_name_used_in_workspace, refuse_unusable_name
+from riktigrefactor_py2.name_in_workspace import refuse_name_used_in_workspace, refuse_star_imports
+from riktigrefactor_py2.new_name import refuse_unusable_name
 from riktigrefactor_py2.protocol import Position, RefusalError, TextEdit
 from riktigrefactor_py2.selection import SelectedExpression, SelectedStatements, selection_at
 from riktigrefactor_py2.source_file import TRIVIA, SourceFile, Token
@@ -21,7 +22,6 @@ from riktigrefactor_py2.unsafe_at_module_level import (
     refuse_code_that_runs_at_exit,
     refuse_dynamic_access_to_globals,
     refuse_private_names,
-    refuse_star_import,
 )
 from riktigrefactor_py2.unsafe_code import (
     ProgramAccess,
@@ -58,12 +58,12 @@ def extract_method(
             )
         flow = flow_of_statements(selection, variables, program)
     refuse_private_names(file, selected)
-    refuse_star_import(file)
     refuse_frames_everywhere(program)
     refuse_dynamic_access_to_globals(program)
     refuse_code_that_runs_at_exit(program, selected[0])
     refuse_unusable_name(file, new_name)
-    refuse_name_used_in_workspace(new_name, workspace, python27)
+    refuse_star_imports(new_name, program)
+    refuse_name_used_in_workspace(new_name, program)
 
     line = _line_for_function(file, selection)
     line_break = "\r\n" if file.line_text(line).endswith("\r\n") else "\n"

@@ -40,17 +40,6 @@ def refuse_dynamic_access_to_globals(program: ProgramAccess) -> None:
                 raise program.refusal(name, use, "it could set the name of the new function")
 
 
-def refuse_star_import(file: SourceFile) -> None:
-    for node in file.tree.walk():
-        if node.kind == "ImportFrom" and any(alias["name"] == "*" for alias in node["names"]):
-            raise RefusalError(
-                "star-import",
-                "The file has `import *`, which could bind the name of the new function too.",
-                file.start_of(node),
-                "Import the names one by one.",
-            )
-
-
 def refuse_private_names(file: SourceFile, selected: list[Node]) -> None:
     """CPython replaces `__x` by `_C__x` in a class `C`, but not outside it."""
     if not any(ancestor.kind == "ClassDef" for ancestor in selected[0].ancestors()):
