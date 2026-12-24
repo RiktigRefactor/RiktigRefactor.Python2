@@ -15,7 +15,7 @@ Codes are stable; messages may change.
 | `eval-in-function` | The selection, or the function around selected statements, uses `eval` or `input`, or a Python file of the workspace uses one as a value. |
 | `evaluated-conditionally` | The selection might not be evaluated exactly once each time its statement runs. |
 | `evaluation-order-changes` | The statement evaluates something before the selection, and swapping them may show. |
-| `exception-state-visible` | Later code could see an exception that the selection handled. |
+| `exception-state-visible` | The rest of the function, or a function that it names, reads the current exception, and could see one that the selection handled. |
 | `exec-in-function` | The function uses `exec`, the selection or the function around selected statements uses `execfile`, or a Python file of the workspace uses `execfile` as a value. |
 | `expression-is-assignment-target` | The selected expression is assigned to or deleted. |
 | `file-not-found` | The file is not in the workspace. |

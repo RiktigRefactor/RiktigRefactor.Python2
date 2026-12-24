@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "Python 2.7 §7.4 The try statement"
+  ],
+  "refuse": "exception-state-visible",
+  "naiveShouldFail": true
+}

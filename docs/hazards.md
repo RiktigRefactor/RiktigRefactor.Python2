@@ -160,9 +160,10 @@ The answers of this repo to the specification's [hazard list](https://github.com
 
 - IIFE: **Refused.**
   `_refuse_lost_writes` refuses when an exception would lose an assignment that code after a handler reads.
-  `_refuse_visible_exception_state` refuses when later code could see an exception that the selection handled, which Python 2 keeps until the function returns.
+  `refuse_visible_exception_state` refuses when code that follows, or a function that it names, reads an exception that the selection handled, which Python 2 keeps until the function returns.
+  A method that reads it is a [limitation](extract-iife.md#limitations).
   A variable that may be unassigned is not passed (`_possibly_unbound`), so no `UnboundLocalError` is added or moved.
-  Cases: `extract-iife/refusals/write-lost-when-an-exception-is-caught`, `write-lost-when-with-swallows`, `handled-exception-stays-visible`, `exception-swallowed-by-with-stays-visible`, `bare-raise-after-a-handled-exception`, `unassigned-after-with-that-swallows`, `conditional-write-of-an-unassigned-variable`; `extract-iife/statements/re-raise-in-an-except-clause`, `last-assignment-in-a-try`.
+  Cases: `extract-iife/refusals/write-lost-when-an-exception-is-caught`, `write-lost-when-with-swallows`, `handled-exception-stays-visible`, `helper-reads-a-handled-exception`, `exception-swallowed-by-with-stays-visible`, `bare-raise-after-a-handled-exception`, `unassigned-after-with-that-swallows`, `conditional-write-of-an-unassigned-variable`; `extract-iife/statements/re-raise-in-an-except-clause`, `handled-exception-that-nothing-reads`, `later-except-clause-reads-its-own-exception`, `limitation-method-reads-a-handled-exception`, `last-assignment-in-a-try`.
 - Method: as IIFE, and a call of the new function cannot fail by itself: its name is refused unless it is free (H-1), and more than 255 arguments are refused (`_checked_flow`).
   Cases: `extract-method/refusals/name-is-a-global-that-may-be-missing`, `extract-method/statements/raises`.
 - Variable: **Preserved.** The assignment is in the same block, so the same handlers catch an exception, and it is raised at the same point of the effects by H-7.

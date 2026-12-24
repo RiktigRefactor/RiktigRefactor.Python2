@@ -52,7 +52,9 @@ These are the rules of [RiktigRefactor.Python](https://github.com/RiktigRefactor
 ## Python 2.7 details
 
 - A handled exception stays visible to `sys.exc_info()` and a bare `raise` until the function that handled it returns.
-  So statements with `try`/`except` or `with` must be the last of their function.
+  So statements with `try`/`except` or `with` are refused when the function could still see it after them:
+  the rest of the function, or a function that it names, directly or through others, has a bare `raise`, `sys.exc_info`, `traceback.print_exc`, `logging.exception`, or the like.
+  In an `except` clause that does not hold the selection these see that clause's own exception, so there they are fine.
 - The variable of a list comprehension is a variable of the function, so list comprehensions are refused.
   Generator expressions and set and dict comprehensions have their own scope and are allowed.
 - There is no `nonlocal`, so an inner function never assigns the variables of an outer one.
@@ -69,6 +71,7 @@ These are the [limitations of the specification](https://github.com/RiktigRefact
 - Code that reads the variables of its caller through a stack frame is found by following names:
   the tool refuses when the selection names a function or class that reads `f_locals`, directly or through others, in any Python file of the workspace.
   A function reached as an attribute of an object, as in `report.names()`, is not followed, and would see the variables of the new function.
+- A method that is called on an object after the selection, as in `self.log_error()`, is not followed; if it reads `sys.exc_info()`, it no longer sees an exception that the selection handled.
 - Code that finds `eval`, `locals`, or a stack frame by a computed name is not noticed.
 - Of the other files of the workspace, only Python files that CPython 2.7 can compile are read, and only for code that can see the variables of its caller.
   Dot directories, `site-packages`, and virtual environments are not read.

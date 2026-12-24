@@ -7,6 +7,7 @@ from typing import Literal
 
 from riktigrefactor_py2.assignment import AssignmentStates, names_assigned_before, names_read_after
 from riktigrefactor_py2.dynamic_access import SEES_ITS_CALLER
+from riktigrefactor_py2.exception_state import refuse_visible_exception_state
 from riktigrefactor_py2.function_body_syntax import (
     refuse_changed_truth_tests,
     refuse_constant,
@@ -32,7 +33,6 @@ from riktigrefactor_py2.workspace import Workspace
 READS_GLOBALS = {"globals": "dynamic-access-possible"}
 MOST_ARGUMENTS_IN_PYTHON_27 = 255
 CATCHES_EXCEPTIONS = {"TryExcept", "TryFinally", "With"}
-SETS_EXCEPTION_STATE = {"TryExcept", "With"}
 
 
 @dataclass(frozen=True)
@@ -139,7 +139,8 @@ def flow_of_statements(selection: SelectedStatements, variables: Variables, prog
     refuse_builtins_that_read_scopes(file, statements, SEES_ITS_CALLER | READS_GLOBALS, "selection")
     refuse_builtins_that_read_scopes(file, [function], SEES_ITS_CALLER, "function")
     refuse_frame_inspection_reached_from(program, statements)
-    _refuse_visible_exception_state(file, statements, function)
+    if not _function_ends_after(statements[-1], function):
+        refuse_visible_exception_state(program, statements, function)
 
     uses = _uses_of_outer_variables(variables, statements)
     bound_here = _variables_bound(file, statements, function, variables)
@@ -280,22 +281,6 @@ def _checked_flow(file: SourceFile, node: Node, flow: Flow) -> Flow:
     if len(flow.parameters) > MOST_ARGUMENTS_IN_PYTHON_27:
         raise RefusalError("too-many-parameters", "Python 2.7 allows only 255 arguments.", file.start_of(node))
     return flow
-
-
-def _refuse_visible_exception_state(file: SourceFile, statements: list[Node], function: Node) -> None:
-    """In Python 2, `sys.exc_info()` and a bare `raise` see a handled exception until the function that handled it returns."""
-    if _function_ends_after(statements[-1], function):
-        return
-    for statement in statements:
-        for node in statement.walk():
-            if node.kind in SETS_EXCEPTION_STATE:
-                raise RefusalError(
-                    "exception-state-visible",
-                    "Code after the selection could see the exception that the selection handled, "
-                    "with `sys.exc_info()` or a bare `raise`.",
-                    file.start_of(node),
-                    "Select up to the end of the function.",
-                )
 
 
 def _function_ends_after(statement: Node, function: Node) -> bool:

@@ -1,0 +1,6 @@
+{
+  "spec": [
+    "Python 2.7 §7.4 The try statement"
+  ],
+  "notes": "Documents a limitation (docs/extract-iife.md#limitations): a method that is called on an object is not followed, so nothing tells that problems reads the exception that the selection handled. The program only counts the list."
+}
