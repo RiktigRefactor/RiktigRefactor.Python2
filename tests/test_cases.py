@@ -38,7 +38,6 @@ IIFE_CASES_THAT_EXTRACT_METHOD_REFUSES = {
     "expression/limitation-frames-read-by-a-method": "frame-inspection",
     "expression/eval-elsewhere-in-the-function": "dynamic-access-possible",
     "statements/locals-in-an-outer-function": "dynamic-access-possible",
-    "statements/file-stays-open-until-the-function-ends": "may-run-at-interpreter-exit",
 }
 
 

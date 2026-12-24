@@ -55,8 +55,10 @@ RiktigRefactor.Python refuses the same for Python 3.
 1. Nothing in the workspace spells that name, and a file that can reach its globals by a computed name is refused.
 1. The function still exists when the code runs.
    When the interpreter exits, CPython 2.7 sets global variables to `None` before it deletes the last objects.
-   So the tool refuses when a Python file of the workspace uses `__del__` or a weak reference with a callback,
-   and in code that a suspended generator of any of those files could call.
+   So the tool refuses when the selection is in code that runs then, or in a function that such code names, directly or through others, in any Python file of the workspace:
+   a `__del__` method, a callback of a weak reference, or what a suspended generator runs when it is closed
+   (a `finally` clause around a `yield`, or an `except` clause that catches `GeneratorExit`).
+   A method is followed only as `self.name` within its class.
 1. CPython 2.7 parses the result, and the tool checks that without the new function, and with the selection in place of the call, it is the original;
    and that every name is looked up as before.
 
@@ -65,8 +67,10 @@ RiktigRefactor.Python refuses the same for Python 3.
 Besides the [limitations of Extract Non-capturing Lambda / IIFE](extract-iife.md#limitations):
 
 - Code in another file that lists the names of the module, or computes the name, can see the function.
+- A `__del__` method, a callback, or a suspended generator that reaches the function around the selection as an attribute of an object, as in `shop.close()`, or as a method that a subclass overrides, is not followed.
+  When it runs because the interpreter exits, the call fails.
 - A daemon thread, or a module that is deleted from `sys.modules`, could call the code when the function is gone.
-  So could code that runs at exit in an installed package, or in a file that is not Python.
+  So could code that runs at exit in an installed package, or in a file that CPython 2.7 cannot compile.
 - The code object of the function around the selection, run with other globals as `types.FunctionType(f.func_code, {})` does, does not find the new function.
 - `execfile` with separate globals and locals defines functions that cannot find each other.
 - A Python script without a suffix or a `#!python` line is read as a text file, not as Python.

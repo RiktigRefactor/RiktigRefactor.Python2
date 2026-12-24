@@ -57,6 +57,7 @@ def refusals(tmp_path: Path, python27: Python27, order: str, other: str, other_n
         ("getattr(x, 'f_locals')", None, FRAMES, FRAMES),
         ("f.func_code", None, None, None),
         ("types.FunctionType(f.func_code, {})", None, None, None),
+        ("weakref.ref(x, f)", None, None, None),
         ("eval(x)", None, DYNAMIC, None),
         ("execfile(x)", None, DYNAMIC, None),
         ("input()", None, DYNAMIC, None),

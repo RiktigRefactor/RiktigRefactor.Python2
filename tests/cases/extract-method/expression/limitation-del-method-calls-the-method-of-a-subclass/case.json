@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "_moved"
+  },
+  "spec": [
+    "Python 2.7 §3.4.1 Basic customization"
+  ],
+  "notes": "Documents a limitation (docs/extract-method.md#limitations): a method that __del__ calls on self is followed only within its class. If order were alive when the interpreter exits, close could not find the new function. The program deletes it before."
+}

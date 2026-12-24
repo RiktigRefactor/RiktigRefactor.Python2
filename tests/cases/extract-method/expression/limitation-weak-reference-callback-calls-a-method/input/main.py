@@ -12,3 +12,5 @@ class Order(object):
 
 order = Order()
 watch(order, Shop())
+assert Shop().close(1) == 2
+del order  # a limitation: when the interpreter exits, it is too late

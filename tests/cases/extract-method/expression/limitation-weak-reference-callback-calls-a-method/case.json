@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "_moved"
+  },
+  "spec": [
+    "Python 2.7 §3.1 Objects, values and types"
+  ],
+  "notes": "Documents a limitation (docs/extract-method.md#limitations): a method that is called on another object is not followed. If order were alive when the interpreter exits, close could not find the new function. The program deletes it before."
+}

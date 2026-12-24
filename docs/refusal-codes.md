@@ -31,7 +31,7 @@ Codes are stable; messages may change.
 | `invalid-variable-name` | The new name is not an identifier, is a keyword or `None`, or starts with two underscores. |
 | `list-comprehension-in-selection` | The selection contains a list comprehension. |
 | `locals-in-function` | The selection, or the function around selected statements, uses `locals`, or a Python file of the workspace uses it as a value. |
-| `may-run-at-interpreter-exit` | The selection may run when the interpreter exits, after CPython 2.7 set the global variables to `None`: a Python file of the workspace has `__del__`, a callback of a weak reference, or a generator that could call it. |
+| `may-run-at-interpreter-exit` | The selection may run when the interpreter exits, after CPython 2.7 set the global variables to `None`: it is in a `__del__` method, a callback of a weak reference, or a clause of a suspended generator, or in a function that one of these names. |
 | `mixed-indentation` | The file is indented with both tabs and spaces. |
 | `no-place-for-function` | The statement around the selection does not start its own line, so the function cannot go before it. |
 | `pattern-ambiguous` | The pattern matches more than once. |

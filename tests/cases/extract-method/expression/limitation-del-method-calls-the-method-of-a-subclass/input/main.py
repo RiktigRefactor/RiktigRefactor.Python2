@@ -10,3 +10,8 @@ class Order(Handle):
 
 
 order = Order(1)
+total = order
+del order
+total.close()
+assert total.total == 2
+del total  # a limitation: when the interpreter exits, it is too late

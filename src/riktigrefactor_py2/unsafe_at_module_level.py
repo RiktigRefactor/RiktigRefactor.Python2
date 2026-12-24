@@ -3,17 +3,16 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
 
-from riktigrefactor_py2.interpreter import Python27
 from riktigrefactor_py2.protocol import RefusalError
 from riktigrefactor_py2.source_file import SourceFile
 from riktigrefactor_py2.syntax_tree import Node, scope_of
 from riktigrefactor_py2.unsafe_code import ProgramAccess
-from riktigrefactor_py2.workspace import Workspace
 
 MAKES_WEAK_REFERENCE = {"ref", "proxy"}
 RUNS_AT_EXIT = re.compile(r"\b(?:__del__|weakref|yield)\b")
-SPECIAL_NAME = re.compile(r"__\w+__")
+CATCHES_GENERATOR_EXIT = {"BaseException", "GeneratorExit"}
 PRIVATE_NAME = re.compile(r"__\w*(?<!__)")
 FIELDS_WITH_NAMES = ("id", "attr", "asname", "name")
 
@@ -67,69 +66,56 @@ def refuse_private_names(file: SourceFile, selected: list[Node]) -> None:
 
 
 def refuse_code_that_runs_at_exit(program: ProgramAccess, selected: Node) -> None:
-    """When the interpreter exits, CPython 2.7 sets global variables to None, and that can still run code.
+    """When the interpreter exits, CPython 2.7 sets global variables to None, and can still run code afterwards.
 
-    Any Python file of the workspace can have that code, and call the selection through a method.
-    Functions are followed by name, and special methods are taken to be called by anything.
+    That code is `__del__`, a callback of a weak reference, and what a suspended generator does when it is closed.
+    What it calls is followed by name, and by `self.name` within a class.
     """
-    file, workspace, python27 = program.file, program.workspace, program.python27
-    trees = _trees_of_workspace(file, selected, workspace, RUNS_AT_EXIT, python27)
-    for name, tree in trees.items():
-        for node in tree.walk():
-            if "__del__" in _spelled_names(node):
-                raise _runs_at_exit(file, selected, f"`__del__` in {name}")
-            if node.kind == "Call" and len(node["args"]) > 1 and MAKES_WEAK_REFERENCE & set(_spelled_names(node["func"])):
-                raise _runs_at_exit(file, selected, f"a callback of a weak reference in {name}")
-    if not any(_interrupted_generators(tree) for tree in trees.values()):
-        return
-    # A function of any file can be between the generator and the selection.
-    trees = _trees_of_workspace(file, selected, workspace, re.compile(""), python27)
-    functions = [node for tree in trees.values() for node in tree.walk() if node.kind == "FunctionDef"]
-    reached: set[Node] = set()
-    waiting = [generator for tree in trees.values() for generator in _interrupted_generators(tree)]
-    while waiting:
-        code = waiting.pop()
-        if code in reached:
-            continue
-        reached.add(code)
-        names = {name for node in code.walk() for name in _spelled_names(node)}
-        waiting += [function for function in functions if function["id"] in names or SPECIAL_NAME.fullmatch(function["id"])]
-    around = [node for node in selected.ancestors() if node.kind == "FunctionDef"]
-    if not around or not reached.isdisjoint(around):
-        raise _runs_at_exit(file, selected, "a generator with `yield` in a `try` or `with`")
-
-
-def _trees_of_workspace(
-    file: SourceFile, selected: Node, workspace: Workspace, mentions: re.Pattern[str], python27: Python27
-) -> dict[str, Node]:
-    """By name; the edited file and the other Python files whose text matches."""
-    trees = {"this file": file.tree}
-    for other, tree in workspace.other_trees(mentions, python27):
+    around = {selected, *selected.ancestors()}
+    trees = [("this file", program.file.tree)]
+    for file, tree in program.workspace.other_trees(RUNS_AT_EXIT, program.python27):
         if tree is not None:
-            trees[other.name] = tree
-        elif RUNS_AT_EXIT.search(other.text):
-            raise _runs_at_exit(file, selected, f"{other.name}, which CPython 2.7 cannot compile to tell")
-    return trees
+            trees.append((file.name, tree))
+    for name, tree in trees:
+        for what, code in _code_that_runs_at_exit(tree):
+            if any(reached in around for reached in program.reached_code.reached_from([code], follows_self=True)):
+                raise RefusalError(
+                    "may-run-at-interpreter-exit",
+                    f"The selection may run from {what} in {name} when the interpreter exits, "
+                    "and the new function may be gone by then.",
+                    program.file.start_of(selected),
+                    "Use Extract Non-capturing Lambda / IIFE.",
+                )
 
 
-def _interrupted_generators(tree: Node) -> list[Node]:
-    return [scope_of(node) for node in tree.walk() if node.kind == "Yield" and _is_interrupted_at_exit(node)]
+def _code_that_runs_at_exit(tree: Node) -> Iterator[tuple[str, Node]]:
+    for node in tree.walk():
+        if node.kind == "FunctionDef" and node["id"] == "__del__":
+            yield "`__del__`", node
+        elif node.kind == "Assign" and any("__del__" in _spelled_names(target) for target in node["targets"]):
+            yield "`__del__`", node["value"]
+        elif node.kind == "Call" and len(node["args"]) > 1 and MAKES_WEAK_REFERENCE & set(_spelled_names(node["func"])):
+            yield "a callback of a weak reference", node["args"][1]
+        elif node.kind == "Yield":
+            for code in _code_that_runs_when_closed(node):
+                yield "a suspended generator", code
 
 
-def _is_interrupted_at_exit(node: Node) -> bool:
-    function = scope_of(node)
-    return any(
-        ancestor.kind in {"TryExcept", "TryFinally", "With"} and scope_of(ancestor) is function for ancestor in node.ancestors()
-    )
-
-
-def _runs_at_exit(file: SourceFile, node: Node, what: str) -> RefusalError:
-    return RefusalError(
-        "may-run-at-interpreter-exit",
-        f"The selection may run from {what} when the interpreter exits, and the new function may be gone by then.",
-        file.start_of(node),
-        "Use Extract Non-capturing Lambda / IIFE.",
-    )
+def _code_that_runs_when_closed(place: Node) -> Iterator[Node]:
+    """What the generator still runs when it is closed at this `yield`."""
+    generator = scope_of(place)
+    child = place
+    for node in place.ancestors():
+        if node is generator:
+            return
+        is_in_body = child in node["body"] if node.kind in {"TryFinally", "TryExcept"} else False
+        if node.kind == "TryFinally" and is_in_body:
+            yield from node["finalbody"]
+        if node.kind == "TryExcept" and is_in_body:
+            for handler in node["handlers"]:
+                if handler["type"] is None or CATCHES_GENERATOR_EXIT & set(_spelled_names(handler["type"])):
+                    yield from handler["body"]
+        child = node
 
 
 def _spelled_names(node: Node) -> list[str]:
