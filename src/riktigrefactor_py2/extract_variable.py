@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import re
 
+from riktigrefactor_py2.dynamic_access import ImportedNames
 from riktigrefactor_py2.evaluation_order import evaluated_before
+from riktigrefactor_py2.exception_information import is_traceback_item
 from riktigrefactor_py2.extract_iife import function_around, is_in_parentheses
 from riktigrefactor_py2.function_body_syntax import refuse_changed_truth_tests, refuse_part_of_constant, refuse_unsupported_syntax
 from riktigrefactor_py2.interpreter import Python27
@@ -42,6 +44,7 @@ def extract_variable(
     refuse_names_added_at_run_time(file, expression)
     refuse_code_that_lists(file, function)
     refuse_frames_reached_from_function_around(program, expression)
+    _refuse_traceback(file, expression)
     refuse_unsupported_syntax(file, [expression])
     refuse_changed_truth_tests(file, expression)
     refuse_part_of_constant(file, expression)
@@ -64,6 +67,17 @@ def extract_variable(
     edits = [_new_assignment(selection, statement, new_name), _use_of_variable(selection, new_name)]
     verify_variable(file, statement, expression, file.with_edits(edits), new_name, python27)
     return edits
+
+
+def _refuse_traceback(file: SourceFile, expression: Node) -> None:
+    value = expression["value"] if is_traceback_item(expression) else expression
+    if value.kind == "Call" and ImportedNames(file.tree).path_of(value["func"]) == "sys.exc_info":
+        raise RefusalError(
+            "frame-inspection",
+            "The new variable would have a traceback, which would keep the variables of the function alive after it returns.",
+            file.start_of(expression),
+            "Select only the type or the value of the exception.",
+        )
 
 
 def _refuse_unusable_name(file: SourceFile, name: str, function: Node) -> None:

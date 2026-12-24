@@ -10,6 +10,7 @@ import re
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 
+from riktigrefactor_py2.exception_information import may_pass_the_traceback_on
 from riktigrefactor_py2.interpreter import Python27
 from riktigrefactor_py2.syntax_tree import Node, owner_of, scope_of
 from riktigrefactor_py2.workspace import Workspace
@@ -29,7 +30,7 @@ FUNCTIONS_GIVING_FRAMES = {
     "gc.get_objects", "gc.get_referents", "gc.get_referrers",
     "inspect.currentframe", "inspect.getargvalues", "inspect.getinnerframes", "inspect.getmembers",
     "inspect.getouterframes", "inspect.stack", "inspect.trace",
-    "sys._current_frames", "sys._getframe", "sys.exc_info", "sys.exc_traceback", "sys.last_traceback",
+    "sys._current_frames", "sys._getframe", "sys.exc_traceback", "sys.last_traceback",
     "sys.setprofile", "sys.settrace", "threading.setprofile", "threading.settrace",
 }  # fmt: skip
 ATTRIBUTES_GIVING_GLOBALS = {"f_globals", "func_globals", "__globals__"}
@@ -47,6 +48,7 @@ _WORDS = re.compile(
         sorted(
             {*SEES_ITS_CALLER, "exec", "compile", "globals", "__import__", "reload", "__main__", "modules", *SETS_BY_NAME}
             | ATTRIBUTES_GIVING_FRAMES
+            | {"exc_info"}
             | {name.rpartition(".")[2] for name in FUNCTIONS_GIVING_FRAMES | FUNCTIONS_GIVING_A_MODULE}
             | LISTS_A_NAMESPACE
             | METHODS_GIVING_A_MODULE
@@ -221,6 +223,9 @@ def _note_module(found: DynamicAccess, node: Node, imports: ImportedNames) -> No
 def _note_dotted_path(found: DynamicAccess, node: Node, path: str) -> None:
     if path in FUNCTIONS_GIVING_FRAMES and _name_or_attribute(node) not in ATTRIBUTES_GIVING_FRAMES:
         found.gives_frames.append(Use("frame-inspection", f"uses `{path}`, which can show the variables of a function", node))
+    if path == "sys.exc_info" and may_pass_the_traceback_on(node, SEES_ITS_CALLER):
+        description = "passes on the traceback of `sys.exc_info`, which can show the variables of a function"
+        found.gives_frames.append(Use("frame-inspection", description, node))
     if path == "sys.modules":
         found.reaches_any_globals.append(Use("dynamic-access-possible", "uses `sys.modules`", node))
         found.may_change_any_module = True

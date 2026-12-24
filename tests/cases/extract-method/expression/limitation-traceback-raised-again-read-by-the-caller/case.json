@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "moved"
+  },
+  "spec": [
+    "Python 2.7 §3.2 The standard type hierarchy"
+  ],
+  "notes": "Documents a limitation (docs/extract-method.md#limitations): the function raises an exception with the traceback of another one, and a caller can read the name of the new function from it. The program only uses that total is in the traceback."
+}

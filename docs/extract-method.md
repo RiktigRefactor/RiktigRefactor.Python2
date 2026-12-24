@@ -49,7 +49,9 @@ The module gets a new global variable, and some code runs in another function th
 So the tool also refuses when the function around the selection, or a function or class that it names, directly or through others in any Python file of the workspace:
 
 - uses `eval`, `exec`, `execfile`, `input`, `compile`, or `sys.modules`;
-- uses stack frames, tracebacks, or closures, which lead to namespaces: `sys._getframe`, `sys.exc_info`, `inspect.stack`, `f_locals`, `tb_frame`, `gc.get_objects`, `func_globals`, and the like;
+- uses stack frames, tracebacks, or closures, which lead to namespaces: `sys._getframe`, the traceback of `sys.exc_info`, `inspect.stack`, `f_locals`, `tb_frame`, `gc.get_objects`, `func_globals`, and the like.
+  `sys.exc_info` is accepted when the code uses only the type or the value, as in `sys.exc_info()[0]`, or puts the result in local variables and uses the traceback only as the last operand of `raise`.
+  Passing the traceback on, as in `show(sys.exc_info())` or `traceback.format_exception(*sys.exc_info())`, is refused;
 - imports `__main__`, or lists the names of an imported module, as in `vars(os)`;
 - uses the module as a value;
 - uses `globals`, `locals`, or `vars` in the module itself;
@@ -84,7 +86,7 @@ Besides the [limitations of Extract Non-capturing Lambda / IIFE](extract-iife.md
 - A `__del__` method, a callback, or a suspended generator that reaches the function around the selection as an attribute of an object, as in `shop.close()`, or as a method that a subclass overrides, is not followed.
   When it runs because the interpreter exits, the call fails.
 - Code that reads a stack frame or a traceback sees the new function and its variables.
-  The tool does not notice a method that does so, as in `log.caller()`, a caller of the function that catches its exception, or a file that CPython 2.7 cannot compile.
+  The tool does not notice a method that does so, as in `log.caller()`, a caller of the function that catches its exception, also when the function raises it with the traceback of another one, or a file that CPython 2.7 cannot compile.
 - When a module is deleted from `sys.modules`, or replaced there as in `sys.modules[__name__] = Order()`, and nothing else refers to it, CPython 2.7 sets its global variables to `None`.
   Then a call of the code fails, because the new function is gone.
 - A daemon thread could call the code when the function is gone.

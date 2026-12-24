@@ -60,8 +60,9 @@ The answers of this repo to the specification's [hazard list](https://github.com
 - Stack frames: **Refused** where names lead to them.
   For IIFE, `refuse_frame_inspection_reached_from` follows names from the selection to code that reads `f_locals`; a method that reads them is a [limitation](extract-iife.md#limitations).
   For Method and Variable, `refuse_frames_reached_from_function_around` follows names from the whole function to code that uses frames, tracebacks, or closures.
+  `may_pass_the_traceback_on` tells which uses of `sys.exc_info` count.
   A method that does, or a caller that reads a traceback, is a limitation of [Method](extract-method.md#limitations) and [Variable](extract-variable.md#limitations).
-  Cases: `extract-iife/refusals/frames-read-through-two-helpers-of-other-files`, `extract-iife/expression/limitation-frames-read-by-a-method`, `extract-method/refusals/another-file-reads-frames`, `exception-information-gives-frames`; `extract-method/expression/exception-information-used-by-other-code`, `limitation-name-of-the-caller-read-by-a-method`, `limitation-traceback-read-by-the-caller`; `extract-variable/refusals/exception-information-gives-frames`, `another-file-lists-the-variables-of-its-caller`; `extract-variable/expression/exception-information-used-by-other-code`, `limitation-frames-read-by-a-method`, `limitation-traceback-read-by-the-caller`.
+  Cases: `extract-iife/refusals/frames-read-through-two-helpers-of-other-files`, `extract-iife/expression/limitation-frames-read-by-a-method`, `extract-method/refusals/another-file-reads-frames`, `exception-information-gives-frames`; `extract-method/expression/exception-information-used-by-other-code`, `function-raises-again-with-the-traceback`, `limitation-name-of-the-caller-read-by-a-method`, `limitation-traceback-read-by-the-caller`, `limitation-traceback-raised-again-read-by-the-caller`; `extract-variable/refusals/exception-information-gives-frames`, `another-file-lists-the-variables-of-its-caller`; `extract-variable/expression/exception-information-used-by-other-code`, `function-raises-again-with-the-traceback`, `limitation-frames-read-by-a-method`, `limitation-traceback-read-by-the-caller`, `limitation-traceback-raised-again-read-by-the-caller`.
   Cases: `extract-iife/refusals/eval-reads-a-local`, `exec-adds-a-local`, `locals`, `eval-under-another-name`, `eval-under-another-name-in-another-file`, `frame-inspection-by-a-helper`, `frame-inspection-by-a-helper-in-another-file`, `star-import-in-the-function`, `extract-variable/refusals/locals-shows-the-new-variable`.
 - Global variables, Method: **Refused.**
   The new function is found through a global variable each time it is called.
@@ -149,6 +150,8 @@ The answers of this repo to the specification's [hazard list](https://github.com
   Cases: `extract-iife/statements/file-stays-open-until-the-function-ends`, `object-of-a-variable-that-may-be-assigned-again-lives-on`.
   An object held only by a variable that may be unassigned at the end of the selection and before it, such as the variable of a `for`, is freed when the new function returns: a [limitation](extract-iife.md#limitations).
 - Variable: a [limitation](extract-variable.md#limitations): the new variable keeps the value alive until the function ends.
+  When another variable has the traceback of `sys.exc_info()`, the value stays alive until the garbage collector runs; a selection that has the traceback itself is **refused** by `_refuse_traceback`.
+  Cases: `extract-variable/expression/limitation-variable-with-a-traceback-keeps-the-new-one-alive`, `extract-variable/refusals/variable-would-have-a-traceback`.
   The specification lets Extract Variable document this.
 
 ## When things run

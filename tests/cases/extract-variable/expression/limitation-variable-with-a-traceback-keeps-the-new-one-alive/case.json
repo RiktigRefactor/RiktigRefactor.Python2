@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "subtotal"
+  },
+  "spec": [
+    "Python 2.7 §3.2 The standard type hierarchy"
+  ],
+  "notes": "Documents a limitation (docs/extract-variable.md#limitations): a variable that has the traceback forms a cycle with the function, so the new variable is still alive when the function has returned. The program only uses that some order is deleted."
+}

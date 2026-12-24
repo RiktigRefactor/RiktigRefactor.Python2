@@ -87,10 +87,6 @@ class Manager(object):
     def __exit__(self, *exception): LOG.append("exit"); return self.swallow
 """
 
-FRAMES_REFUSE = {"extract-method", "extract-variable"}
-"""They refuse a function that names `seen`, which uses `sys.exc_info`, so in their programs it must do without."""
-PRELUDE_WITHOUT_FRAMES = PRELUDE.replace("sys.exc_info()[:2]", "0")
-
 RUNNER = """
 import json, resource, sys
 resource.setrlimit(resource.RLIMIT_AS, (1 << 30, 1 << 30))
@@ -270,21 +266,9 @@ def random_program(seed: int, prelude: str, python27: Python27) -> SourceFile:
 
 
 def check_program(seed: int, attempts: int, refactorings: list[str]) -> tuple[Counter, list[str]]:
-    counts: Counter = Counter()
-    changed = []
-    for prelude in (PRELUDE, PRELUDE_WITHOUT_FRAMES):
-        chosen = [name for name in refactorings if (name in FRAMES_REFUSE) == (prelude is PRELUDE_WITHOUT_FRAMES)]
-        if chosen:
-            some_counts, some_changed = check_program_with(prelude, seed, attempts, chosen)
-            counts += some_counts
-            changed += some_changed
-    return counts, changed
-
-
-def check_program_with(prelude: str, seed: int, attempts: int, refactorings: list[str]) -> tuple[Counter, list[str]]:
     python27 = Python27()
     counts: Counter = Counter()
-    file = random_program(seed, prelude, python27)
+    file = random_program(seed, PRELUDE, python27)
     results = []
     for start, end in places(file, random.Random(seed), attempts):
         for refactoring in refactorings:
@@ -304,7 +288,7 @@ def check_program_with(prelude: str, seed: int, attempts: int, refactorings: lis
         return counts, [f"seed {seed}: the runner failed: {completed.stderr.decode()[-500:]}"]
     expected, *outcomes = json.loads(ADDRESS.sub("", completed.stdout.decode()))
     changed = [program for program, outcome in zip(programs[1:], outcomes, strict=True) if outcome != expected]
-    return counts, [f"seed {seed}: behavior changed\n{program[len(prelude) :]}" for program in changed]
+    return counts, [f"seed {seed}: behavior changed\n{program[len(PRELUDE) :]}" for program in changed]
 
 
 def main() -> int:

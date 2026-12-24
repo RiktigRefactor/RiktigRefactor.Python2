@@ -32,8 +32,6 @@ CITATION = re.compile(r"Python 2\.7 §\d+(\.\d+)* \S.*")
 IIFE_CASES_THAT_EXTRACT_METHOD_REFUSES = {
     "expression/private-name-mangling": "private-name-in-class",
     "expression/two-spellings-of-a-private-name": "private-name-in-class",
-    "statements/return-from-a-try-statement": "frame-inspection",
-    "statements/later-except-clause-reads-its-own-exception": "frame-inspection",
     "statements/string-that-is-not-the-docstring": "docstring-in-selection",
     "expression/star-import-in-the-file": "star-import",
     "expression/frames-read-by-code-that-the-selection-does-not-call": "frame-inspection",

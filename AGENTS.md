@@ -26,6 +26,7 @@ All in `src/riktigrefactor_py2/`:
 - `unsafe_code.py`, `function_body_syntax.py`: what is refused before any analysis.
 - `verification.py`: compares the tree and scopes of the result with the original.
 - `extract_iife.py`: `flow_of_expression` and `flow_of_statements` give the parameters and results of a new function.
+- `exception_information.py`: which uses of `sys.exc_info` could give other code the traceback.
 - `exception_state.py`: whether later code could see an exception that the selection handled.
 - `extract_method.py`: uses that flow, and finds the place for the function in the module.
 - `extract_variable.py`: uses `evaluation_order.py` (what the statement evaluates before the selection) and `stability.py` (which of that can run later).

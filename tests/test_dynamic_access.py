@@ -52,6 +52,17 @@ def refusals(tmp_path: Path, python27: Python27, order: str, other: str, other_n
     [
         ("traceback.format_exc()", None, None, None),
         ("sys.exc_info()", None, FRAMES, FRAMES),
+        ("sys.exc_info()[0]", None, None, None),
+        ("sys.exc_info()[:2]", None, None, None),
+        ("sys.exc_info()[2]", None, FRAMES, FRAMES),
+        ("sys.exc_info()[-1]", None, FRAMES, FRAMES),
+        ("sys.exc_info()[x]", None, FRAMES, FRAMES),
+        ("sys.exc_info()[1:]", None, FRAMES, FRAMES),
+        ("sys.exc_info()[:3]", None, FRAMES, FRAMES),
+        ("sys.exc_info", None, FRAMES, FRAMES),
+        ("f(*sys.exc_info())", None, FRAMES, FRAMES),
+        ("traceback.format_exception(*sys.exc_info())", None, FRAMES, FRAMES),
+        ("sys.exc_info()[0], sys.exc_info()[1].tb_frame", None, FRAMES, FRAMES),
         ("sys._getframe()", None, FRAMES, FRAMES),
         ("inspect.stack()", None, FRAMES, FRAMES),
         ("gc.get_objects()", None, FRAMES, FRAMES),
@@ -97,6 +108,36 @@ def test_code_that_the_function_names(
 ) -> None:
     expected = [extract_iife, extract_method, extract_variable]
     assert refusals(tmp_path, python27, ORDER_THAT_NAMES_OTHER, OTHER.format(code)) == expected
+
+
+@pytest.mark.parametrize(
+    ("statements", "refusal"),
+    [
+        ("raise ValueError, None, sys.exc_info()[2]", None),
+        ("info = sys.exc_info(); raise info[0], info[1], info[2]", None),
+        ("kind, value, tb = sys.exc_info(); raise kind, value, tb", None),
+        ("kind, value, tb = info = sys.exc_info(); del tb; return value, info[0]", None),
+        ("tb = sys.exc_info()[2]; tb = tb; raise x, None, tb", None),
+        ("def again(): raise x, None, tb\n    tb = sys.exc_info()[2]; again()", None),
+        ("kind, value, tb = sys.exc_info(); f(tb)", FRAMES),
+        ("kind, value, tb = sys.exc_info(); return tb.tb_lineno", FRAMES),
+        ("def later(): return tb\n    tb = sys.exc_info()[2]; f(later)", FRAMES),
+        ("info = sys.exc_info(); f(info)", FRAMES),
+        ("info = sys.exc_info(); other = info; f(other)", FRAMES),
+        ("info = sys.exc_info(); f(locals())", FRAMES),
+        ("info = sys.exc_info(); exec x", FRAMES),
+        ("x.info = sys.exc_info()", FRAMES),
+        ("global info; info = sys.exc_info()", FRAMES),
+        ("raise sys.exc_info()[2]", FRAMES),
+        ("(kind, value), tb = sys.exc_info()", FRAMES),
+        ("from sys import exc_info as current; return current()[0]", FRAMES),
+    ],
+)
+def test_traceback_in_a_function_that_the_function_names(
+    tmp_path: Path, python27: Python27, statements: str, refusal: str | None
+) -> None:
+    other = f"import sys\ndef other(x, f):\n    {statements}\n"
+    assert refusals(tmp_path, python27, ORDER_THAT_NAMES_OTHER, other) == [None, refusal, refusal]
 
 
 @pytest.mark.parametrize(
