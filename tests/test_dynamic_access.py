@@ -65,6 +65,8 @@ def refusals(tmp_path: Path, python27: Python27, order: str, other: str, other_n
         ("f(eval)", "eval-in-function", "eval-in-function", "eval-in-function"),
         ("f(locals)", "locals-in-function", "locals-in-function", "locals-in-function"),
         ("f(vars)", "vars-in-function", "vars-in-function", "vars-in-function"),
+        ("f(input)\n\ninput = raw_input", None, None, None),
+        ("f(eval)\n\nfrom safe import eval", None, None, None),
         ("sys.modules", None, DYNAMIC, None),
         ("f.func_globals", None, DYNAMIC, None),
         ("'__main__' == x", None, DYNAMIC, None),

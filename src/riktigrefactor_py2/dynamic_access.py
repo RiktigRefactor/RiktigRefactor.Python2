@@ -251,7 +251,10 @@ class ImportedNames:
     def __init__(self, tree: Node):
         self._paths: dict[tuple[str, Node | None], str] = {}
         self._names_of_modules: set[str] = set()
+        self._bound_globals: set[str] = set()
         for node in tree.walk():
+            if _binds_a_global(node):
+                self._bound_globals.add(node["id"])
             if node.kind != "alias" or node["name"] == "*":
                 continue
             key = node["id"], owner_of(node["variable"], scope_of(node))
@@ -274,6 +277,11 @@ class ImportedNames:
         owner = self.path_of(node["value"])
         return None if owner is None else f"{owner}.{node['attr']}"
 
+    def may_read_the_builtin(self, name: Node) -> bool:
+        """False when the module binds a global with the name, as `input = raw_input` does."""
+        is_global = owner_of(name["variable"], scope_of(name)) is None
+        return is_global and name["id"] not in self._bound_globals
+
     def path_of_global(self, name: str) -> str | None:
         return self._paths.get((name, None))
 
@@ -282,10 +290,16 @@ class ImportedNames:
         return name["id"] in self._names_of_modules and self.path_of(name) is not None
 
 
+def _binds_a_global(node: Node) -> bool:
+    is_binding = node.kind in {"FunctionDef", "ClassDef"} or (node.kind == "alias" and node["name"] != "*")
+    is_store = node.kind == "Name" and node["ctx"] == "Store"
+    return (is_binding or is_store) and owner_of(node["variable"], scope_of(node)) is None
+
+
 def builtin_read_by(node: Node, imports: ImportedNames) -> str | None:
     """The builtin whose name the node reads, if it does, as in `eval` or `__builtin__.eval`."""
     if node.kind == "Name" and node["ctx"] == "Load":
-        return node["id"] if owner_of(node["variable"], scope_of(node)) is None else None
+        return node["id"] if imports.may_read_the_builtin(node) else None
     if node.kind == "Attribute" and node["value"].kind == "Name":
         base = node["value"]
         return node["attr"] if base["id"] in BUILTIN_MODULES or imports.path_of(base) in BUILTIN_MODULES else None

@@ -28,7 +28,8 @@ a, b = _extracted1(a)
 
 The tool refuses when:
 
-- a Python file of the workspace uses `eval`, `execfile`, `input`, `locals`, `vars`, or `dir` as a value, because any call may then be a call of it;
+- a Python file of the workspace uses `eval`, `execfile`, `input`, `locals`, `vars`, or `dir` as a value, because any call may then be a call of it
+  (a file that binds the name itself, as `input = raw_input` does, does not count);
 - the selection uses one of these or `globals`, whatever the arguments are, or the function around selected statements does;
 - the function, or one around it, has `exec` or `import *`: in Python 2.7 these can make any name a local variable;
 - the selection can call code that reads `f_locals` (see [limitations](#limitations)).
