@@ -1,6 +1,6 @@
 [tools]
 python = [
-  "3.13.18",
+  "3.14.11",
   # CPython 2.7.18 is built from source. Compilers that default to C23 reject the source's own `bool`.
   { version = "2.7.18", os = ["linux", "macos"], install_env = { CC = "cc -std=gnu11" } },
 ]
