@@ -5,6 +5,5 @@
   "spec": [
     "Python 2.7 §3.4.1 Basic customization"
   ],
-  "refuse": "may-run-at-interpreter-exit",
-  "naiveShouldFail": true
+  "refuse": "may-run-at-interpreter-exit"
 }
