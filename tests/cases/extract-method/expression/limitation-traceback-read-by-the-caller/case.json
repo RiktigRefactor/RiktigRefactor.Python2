@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "moved"
+  },
+  "spec": [
+    "Python 2.7 §3.2 The standard type hierarchy"
+  ],
+  "notes": "Documents a limitation (docs/extract-method.md#limitations): code that calls the function, and that the function does not name, can read the name of the function that failed from a traceback. The program only uses that total is in the traceback."
+}

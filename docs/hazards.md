@@ -57,11 +57,11 @@ The answers of this repo to the specification's [hazard list](https://github.com
   `refuse_builtins_that_read_scopes` refuses `eval`, `input`, `execfile`, `locals`, `vars`, and `dir` in the selection or in the function around selected statements, and `refuse_code_that_lists` in the function for Variable.
   `refuse_names_added_at_run_time` refuses `exec` and `import *` in the function.
   `refuse_builtins_as_values` refuses when any Python file of the workspace uses one of the builtins as a value.
-- Stack frames: **Refused**, as in RiktigRefactor.Python.
+- Stack frames: **Refused** where names lead to them.
   For IIFE, `refuse_frame_inspection_reached_from` follows names from the selection to code that reads `f_locals`; a method that reads them is a [limitation](extract-iife.md#limitations).
-  For Method, `refuse_frames_everywhere` refuses when any Python file of the workspace uses frames, tracebacks, or closures.
-  For Variable, `refuse_frames_reached_from_function_around` follows names from the whole function to code that uses any of these; a method, or a caller that reads a traceback, is a [limitation](extract-variable.md#limitations).
-  Cases: `extract-iife/refusals/frames-read-through-two-helpers-of-other-files`, `extract-iife/expression/limitation-frames-read-by-a-method`, `extract-method/refusals/another-file-reads-frames`, `exception-information-gives-frames`, `extract-variable/refusals/exception-information-gives-frames`, `another-file-lists-the-variables-of-its-caller`; `extract-variable/expression/exception-information-used-by-other-code`, `limitation-frames-read-by-a-method`, `limitation-traceback-read-by-the-caller`.
+  For Method and Variable, `refuse_frames_reached_from_function_around` follows names from the whole function to code that uses frames, tracebacks, or closures.
+  A method that does, or a caller that reads a traceback, is a limitation of [Method](extract-method.md#limitations) and [Variable](extract-variable.md#limitations).
+  Cases: `extract-iife/refusals/frames-read-through-two-helpers-of-other-files`, `extract-iife/expression/limitation-frames-read-by-a-method`, `extract-method/refusals/another-file-reads-frames`, `exception-information-gives-frames`; `extract-method/expression/exception-information-used-by-other-code`, `limitation-name-of-the-caller-read-by-a-method`, `limitation-traceback-read-by-the-caller`; `extract-variable/refusals/exception-information-gives-frames`, `another-file-lists-the-variables-of-its-caller`; `extract-variable/expression/exception-information-used-by-other-code`, `limitation-frames-read-by-a-method`, `limitation-traceback-read-by-the-caller`.
   Cases: `extract-iife/refusals/eval-reads-a-local`, `exec-adds-a-local`, `locals`, `eval-under-another-name`, `eval-under-another-name-in-another-file`, `frame-inspection-by-a-helper`, `frame-inspection-by-a-helper-in-another-file`, `star-import-in-the-function`, `extract-variable/refusals/locals-shows-the-new-variable`.
 - Global variables, Method: **Refused.**
   The new function is found through a global variable each time it is called.
@@ -208,7 +208,9 @@ The answers of this repo to the specification's [hazard list](https://github.com
 - Python 2.7 has no conditional compilation; code under `if sys.platform` or `if __debug__` is parsed like any other.
   `python -O` leaves out `assert`, where Variable refuses.
   Case: `extract-variable/refusals/assert-is-left-out-when-optimized`.
-- A Python file that CPython 2.7 cannot compile is read as text: **Refused** when it has the new name, or a name that gives frames or globals; only Method and Variable look for these.
+- A Python file that CPython 2.7 cannot compile is read as text: **Refused** when it has the new name, or for Method a name that gives globals.
+  For Variable, a global is not stable when it has such a name.
+  A name in it that gives frames is a [limitation](extract-method.md#limitations).
   Its code that runs at exit is a [limitation](extract-method.md#limitations).
   A file that is not Python is searched for `module.name` only.
 - Dot directories, `site-packages`, `dist-packages`, and virtual environments are not read, and neither is a Python script without a suffix or a `#!` line: a [limitation](extract-method.md#limitations).

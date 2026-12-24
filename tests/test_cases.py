@@ -34,11 +34,9 @@ IIFE_CASES_THAT_EXTRACT_METHOD_REFUSES = {
     "expression/two-spellings-of-a-private-name": "private-name-in-class",
     "statements/return-from-a-try-statement": "frame-inspection",
     "statements/later-except-clause-reads-its-own-exception": "frame-inspection",
-    "statements/limitation-method-reads-a-handled-exception": "frame-inspection",
     "statements/string-that-is-not-the-docstring": "docstring-in-selection",
     "expression/star-import-in-the-file": "star-import",
     "expression/frames-read-by-code-that-the-selection-does-not-call": "frame-inspection",
-    "expression/limitation-frames-read-by-a-method": "frame-inspection",
     "expression/eval-elsewhere-in-the-function": "dynamic-access-possible",
     "statements/locals-in-an-outer-function": "dynamic-access-possible",
 }

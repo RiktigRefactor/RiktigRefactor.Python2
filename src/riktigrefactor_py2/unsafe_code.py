@@ -75,12 +75,6 @@ def refuse_builtins_as_values(program: ProgramAccess) -> None:
             raise program.refusal(name, use, "it can read local variables by name")
 
 
-def refuse_frames_everywhere(program: ProgramAccess) -> None:
-    for name, access in program.everywhere():
-        for use in access.gives_frames:
-            raise program.refusal(name, use, "it could see the new name")
-
-
 def refuse_frames_reached_from_function_around(program: ProgramAccess, selected: Node) -> None:
     for access in program.reached_from_function_around(selected):
         for use in access.gives_frames:

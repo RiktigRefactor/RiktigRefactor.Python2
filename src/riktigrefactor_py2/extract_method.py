@@ -26,7 +26,7 @@ from riktigrefactor_py2.unsafe_at_module_level import (
 from riktigrefactor_py2.unsafe_code import (
     ProgramAccess,
     refuse_builtins_as_values,
-    refuse_frames_everywhere,
+    refuse_frames_reached_from_function_around,
     refuse_mixed_indentation,
 )
 from riktigrefactor_py2.variables import Variables
@@ -58,7 +58,7 @@ def extract_method(
             )
         flow = flow_of_statements(selection, variables, program)
     refuse_private_names(file, selected)
-    refuse_frames_everywhere(program)
+    refuse_frames_reached_from_function_around(program, selected[0])
     refuse_dynamic_access_to_globals(program)
     refuse_code_that_runs_at_exit(program, selected[0])
     refuse_unusable_name(file, new_name)

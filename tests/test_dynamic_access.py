@@ -102,9 +102,9 @@ def test_code_that_the_function_names(
 @pytest.mark.parametrize(
     ("code", "extract_method"),
     [
-        ("sys.exc_info()", FRAMES),
-        ("sys._getframe()", FRAMES),
-        ("getattr(x, 'f_locals')", FRAMES),
+        ("sys.exc_info()", None),
+        ("sys._getframe()", None),
+        ("getattr(x, 'f_locals')", None),
         ("eval(x)", DYNAMIC),
         ("sys.modules", DYNAMIC),
         ("f.func_globals", DYNAMIC),
@@ -125,7 +125,7 @@ def test_code_that_only_matters_in_the_same_file(tmp_path: Path, python27: Pytho
     ("code", "expected"),
     [
         ("print(f'{x}')", [None, None, None]),
-        ("print(f'{sys.exc_info()}')", [None, FRAMES, None]),
+        ("print(f'{sys.exc_info()}')", [None, None, None]),
         ("print(f'{eval(x)}')", [None, DYNAMIC, None]),
     ],
 )

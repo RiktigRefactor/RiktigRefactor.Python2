@@ -1,0 +1,9 @@
+{
+  "options": {
+    "newName": "moved"
+  },
+  "spec": [
+    "Python 2.7 §3.2 The standard type hierarchy"
+  ],
+  "notes": "Documents a limitation (docs/extract-method.md#limitations): a function that is reached as an attribute of an object is not followed, so nothing tells that caller reads the name of the function that calls it. The program only uses that there is a name."
+}

@@ -48,13 +48,18 @@ Directories whose name starts with a dot, `site-packages` and `dist-packages`, a
 The module gets a new global variable, so the tool also refuses when a Python file of the workspace:
 
 - uses `eval`, `exec`, `execfile`, `input`, `compile`, or `sys.modules`;
-- uses stack frames, tracebacks, or closures, which lead to namespaces: `sys._getframe`, `sys.exc_info`, `inspect.stack`, `f_locals`, `tb_frame`, `gc.get_objects`, `func_globals`, and the like;
+- uses `func_globals`, `f_globals`, or `__globals__`;
 - imports `__main__`, or lists the names of an imported module, as in `vars(os)`;
 - uses the module as a value;
 - gets a module by its name (`__import__`, `reload`, `importlib`, `imp`, `runpy`), when some file also lists the names of an object (`vars`, `dir`, `__dict__`).
 
 The module itself may not use `globals`, `locals`, or `vars`.
-RiktigRefactor.Python refuses the same for Python 3.
+
+The tool also refuses when the function around the selection, or a function or class that it names, directly or through others in any Python file of the workspace,
+uses stack frames, tracebacks, or closures: `sys._getframe`, `sys.exc_info`, `inspect.stack`, `f_locals`, `tb_frame`, `gc.get_objects`, and the like.
+A function inside another one counts as part of it.
+
+RiktigRefactor.Python refuses all of these for the whole workspace, for Python 3.
 
 ## Why behavior is preserved
 
@@ -78,6 +83,8 @@ Besides the [limitations of Extract Non-capturing Lambda / IIFE](extract-iife.md
 - Code in another file that lists the names of the module, or computes the name, can see the function.
 - A `__del__` method, a callback, or a suspended generator that reaches the function around the selection as an attribute of an object, as in `shop.close()`, or as a method that a subclass overrides, is not followed.
   When it runs because the interpreter exits, the call fails.
+- Code that reads a stack frame or a traceback sees the new function and its variables.
+  Only names are followed from the function around the selection, so the tool does not notice a method that does so, as in `log.caller()`, a caller of the function that catches its exception, or a file that CPython 2.7 cannot compile.
 - A daemon thread, or a module that is deleted from `sys.modules`, could call the code when the function is gone.
   So could code that runs at exit in an installed package, or in a file that CPython 2.7 cannot compile.
 - The code object of the function around the selection, run with other globals as `types.FunctionType(f.func_code, {})` does, does not find the new function.

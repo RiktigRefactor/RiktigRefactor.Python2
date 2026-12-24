@@ -56,8 +56,6 @@ _WORDS = re.compile(
     + r")\b"
 )
 
-_NAMES_GIVING_FRAMES = ATTRIBUTES_GIVING_FRAMES | {"exc_info", "settrace", "setprofile", "getinnerframes", "getouterframes"}
-_FRAME_WORDS = re.compile(rf"\b(?:{'|'.join(sorted(_NAMES_GIVING_FRAMES))})\b")
 _GLOBALS_WORDS = re.compile(rf"\b(?:eval|exec|execfile|sys\.modules|{'|'.join(sorted(ATTRIBUTES_GIVING_GLOBALS))})\b")
 
 
@@ -124,9 +122,6 @@ def dynamic_access_in_text(text: str) -> DynamicAccess:
         calls_setattr=re.search(r"\b(?:setattr|delattr)\b", text) is not None,
         set_on_anything=set(re.findall(r"\.(\w+)\s*=(?!=)", text)),
     )
-    frames = _FRAME_WORDS.search(text)
-    if frames:
-        found.gives_frames.append(Use("frame-inspection", f"names `{frames[0]}`, and CPython 2.7 cannot compile it", None))
     globals_ = _GLOBALS_WORDS.search(text)
     if globals_:
         found.reaches_any_globals.append(
