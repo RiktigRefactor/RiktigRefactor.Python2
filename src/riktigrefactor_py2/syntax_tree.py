@@ -14,6 +14,11 @@ EXPRESSION_KINDS = {
     "List", "Tuple",
 }  # fmt: skip
 
+STATEMENT_KINDS = {
+    "FunctionDef", "ClassDef", "Return", "Delete", "Assign", "AugAssign", "Print", "For", "While", "If", "With", "Raise",
+    "TryExcept", "TryFinally", "Assert", "Import", "ImportFrom", "Exec", "Global", "Expr", "Pass", "Break", "Continue",
+}  # fmt: skip
+
 
 class Node:
     """One node; `node["body"]` is a field. `names` is how each name is looked up, for a node that is a scope."""

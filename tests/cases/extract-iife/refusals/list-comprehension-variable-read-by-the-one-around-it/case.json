@@ -1,0 +1,7 @@
+{
+  "spec": [
+    "Python 2.7 §5.2.4 List displays"
+  ],
+  "refuse": "list-comprehension-variable-escapes",
+  "naiveShouldFail": true
+}

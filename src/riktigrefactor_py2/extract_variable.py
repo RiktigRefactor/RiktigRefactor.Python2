@@ -42,7 +42,7 @@ def extract_variable(
     refuse_names_added_at_run_time(file, expression)
     refuse_code_that_lists(file, function)
     refuse_frames_everywhere(program)
-    refuse_unsupported_syntax(file, [expression], also_allowed=frozenset({"ListComp"}))
+    refuse_unsupported_syntax(file, [expression])
     refuse_changed_truth_tests(file, expression)
     _refuse_part_of_constant(file, expression)
     statement, earlier = evaluated_before(file, expression)

@@ -137,6 +137,18 @@ class AssignmentStates:
         return after
 
 
+def list_comprehension_that_assigned(variable: str, node: Node, scope: Node) -> Node | None:
+    """The innermost list comprehension of `scope` around `node` that assigns the variable before it evaluates `node`."""
+    child, grandchild = node, None
+    for ancestor in node.ancestors():
+        if ancestor is scope:
+            return None
+        if ancestor.kind == "ListComp" and variable in _targets_assigned_before(ancestor, child, grandchild):
+            return ancestor
+        child, grandchild = ancestor, child
+    return None
+
+
 def _either(one: Assigned[str] | None, other: Assigned[str] | None) -> Assigned[str] | None:
     if one is None or other is None:
         return one if other is None else other

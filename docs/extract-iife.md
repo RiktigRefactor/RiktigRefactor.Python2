@@ -55,7 +55,8 @@ These are the rules of [RiktigRefactor.Python](https://github.com/RiktigRefactor
   So statements with `try`/`except` or `with` are refused when the function could still see it after them:
   the rest of the function, or a function that it names, directly or through others, has a bare `raise`, `sys.exc_info`, `traceback.print_exc`, `logging.exception`, or the like.
   In an `except` clause that does not hold the selection these see that clause's own exception, so there they are fine.
-- The variable of a list comprehension is a variable of the function, so list comprehensions are refused.
+- The variable of a list comprehension is a variable of the function.
+  Statements return it like any other variable; an expression is refused when other code may read it.
   Generator expressions and set and dict comprehensions have their own scope and are allowed.
 - There is no `nonlocal`, so an inner function never assigns the variables of an outer one.
 - A variable that is deleted anywhere in the function counts as possibly unassigned.

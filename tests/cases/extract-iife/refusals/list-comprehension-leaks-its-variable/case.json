@@ -3,6 +3,6 @@
     "Python 2.7 §5.2.4 List displays",
     "Python 2.7 §4.1 Naming and binding"
   ],
-  "refuse": "list-comprehension-in-selection",
+  "refuse": "list-comprehension-variable-escapes",
   "naiveShouldFail": true
 }

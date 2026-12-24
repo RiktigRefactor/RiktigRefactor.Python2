@@ -5,7 +5,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
-from riktigrefactor_py2.assignment import AssignmentStates, names_assigned_before, names_read_after
+from riktigrefactor_py2.assignment import (
+    AssignmentStates,
+    list_comprehension_that_assigned,
+    names_assigned_before,
+    names_read_after,
+)
 from riktigrefactor_py2.dynamic_access import SEES_ITS_CALLER
 from riktigrefactor_py2.exception_state import refuse_visible_exception_state
 from riktigrefactor_py2.function_body_syntax import (
@@ -17,7 +22,7 @@ from riktigrefactor_py2.interpreter import Python27
 from riktigrefactor_py2.protocol import Position, RefusalError, TextEdit
 from riktigrefactor_py2.selection import SelectedExpression, SelectedStatements, selection_at
 from riktigrefactor_py2.source_file import SourceFile
-from riktigrefactor_py2.syntax_tree import Node, scope_of
+from riktigrefactor_py2.syntax_tree import STATEMENT_KINDS, Node, scope_of
 from riktigrefactor_py2.unsafe_code import (
     ProgramAccess,
     refuse_builtins_as_values,
@@ -109,8 +114,14 @@ def flow_of_expression(selection: SelectedExpression, variables: Variables, prog
     refuse_builtins_that_read_scopes(file, [expression], SEES_ITS_CALLER | READS_GLOBALS, "selection")
     refuse_frame_inspection_reached_from(program, [expression])
     assigned = names_assigned_before(expression, function)
+    bound_here = _variables_of_list_comprehensions(file, expression, function, variables)
+    kept_inside = _variables_of_inner_functions(file, bound_here, function, [expression], variables)
     parameters: dict[str, str] = {}
     for use in _uses_of_outer_variables(variables, [expression]):
+        comprehension = list_comprehension_that_assigned(use.variable, use.node, function)
+        is_assigned_inside = not use.reads or (comprehension is not None and comprehension.is_inside([expression]))
+        if use.owner is function and (use.variable in kept_inside or is_assigned_inside):
+            continue
         _refuse_if_value_can_change(file, use, function, variables)
         if use.owner is function and use.variable not in assigned:
             raise _possibly_unbound(file, use)
@@ -185,6 +196,34 @@ def flow_of_statements(selection: SelectedStatements, variables: Variables, prog
     if returns and not _is_generator(function):
         call_statement = "Return"
     return _checked_flow(file, statements[0], Flow(list(parameters.values()), list(results.values()), call_statement))
+
+
+def _variables_of_list_comprehensions(file: SourceFile, expression: Node, function: Node, variables: Variables) -> set[str]:
+    """In Python 2 the variables of a list comprehension are variables of the function; in the lambda they would stay inside."""
+    bound = {use.variable for use in variables.uses_inside([expression]) if use.binds and use.owner is function}
+    statement = next((node for node in expression.ancestors() if node.kind in STATEMENT_KINDS or node is function), function)
+
+    def is_assigned_again(use: Use) -> bool:
+        comprehension = list_comprehension_that_assigned(use.variable, use.node, function)
+        return comprehension is not None and not expression.is_inside([comprehension])
+
+    for variable in sorted(bound):
+        reads = [
+            use.node
+            for use in variables.uses_of(function, variable)
+            if use.reads and not use.node.is_inside([expression]) and not is_assigned_again(use)
+        ]
+        is_read_later = any(read.is_inside([statement]) for read in reads) or (
+            statement is not function and names_read_after([statement], {variable}, reads, function)
+        )
+        if is_read_later:
+            raise RefusalError(
+                "list-comprehension-variable-escapes",
+                f"The list comprehension assigns `{variable}` in the function, and other code may read it.",
+                file.start_of(reads[0]),
+                "Select whole statements.",
+            )
+    return bound
 
 
 def _is_generator(function: Node) -> bool:

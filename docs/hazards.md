@@ -126,7 +126,7 @@ The answers of this repo to the specification's [hazard list](https://github.com
   Every variable that the selection assigns and later code reads is returned (`flow_of_statements`).
   After a `return` nothing is assigned back, and only an inner function could still read the variable, which is refused in the same way.
   Cases: `extract-iife/refusals/closure-reads-a-variable-assigned-before-return`, `extract-method/refusals/closure-reads-a-variable-assigned-before-return`.
-  Cases: `extract-iife/refusals/closure-sees-a-later-assignment`, `closure-made-in-a-loop`, `generator-expression-sees-a-later-assignment`, `outside-closure-reads-the-written-variable`, `outer-generator-changes-a-variable-meanwhile`, `variables-of-a-loop-shared-by-closures`, `list-comprehension-leaks-its-variable`; `extract-iife/statements/conditional-write-passes-the-old-value`, `write-in-one-branch-is-passed`.
+  Cases: `extract-iife/refusals/closure-sees-a-later-assignment`, `closure-made-in-a-loop`, `generator-expression-sees-a-later-assignment`, `outside-closure-reads-the-written-variable`, `outer-generator-changes-a-variable-meanwhile`, `variables-of-a-loop-shared-by-closures`, `list-comprehension-leaks-its-variable`, `list-comprehension-variable-read-by-the-next-iteration`; `extract-iife/expression/list-comprehension`, `extract-iife/statements/list-comprehension-assigns-a-variable-read-later`, `conditional-write-passes-the-old-value`, `write-in-one-branch-is-passed`.
 - Variable: **Preserved.** The variable holds the same object that the expression gave, and nothing else can assign it.
   Case: `extract-variable/expression/lambda-sees-a-later-assignment`.
 

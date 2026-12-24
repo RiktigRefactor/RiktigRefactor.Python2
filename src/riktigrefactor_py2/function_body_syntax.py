@@ -12,7 +12,7 @@ ALLOWED_EXPRESSIONS = {
     "BinOp", "UnaryOp", "BoolOp", "Compare", "IfExp",
     "Call", "keyword", "Attribute", "Subscript", "Index", "Slice", "ExtSlice", "Ellipsis",
     "Name", "Num", "Str", "Repr", "Dict", "Set", "List", "Tuple",
-    "Lambda", "arguments", "vararg", "kwarg", "GeneratorExp", "SetComp", "DictComp", "comprehension",
+    "Lambda", "arguments", "vararg", "kwarg", "ListComp", "GeneratorExp", "SetComp", "DictComp", "comprehension",
 }  # fmt: skip
 ALLOWED_OPERATORS = {
     "Add", "Sub", "Mult", "Div", "Mod", "Pow", "LShift", "RShift", "BitOr", "BitXor", "BitAnd", "FloorDiv",
@@ -31,7 +31,6 @@ SYNTAX_WITH_ITS_OWN_CODE = {
     "Yield": ("yield-in-selection", "`yield` would make the new function a generator."),
     "Break": ("break-in-selection", "`break` may belong to a loop outside the new function."),
     "Continue": ("continue-in-selection", "`continue` may belong to a loop outside the new function."),
-    "ListComp": ("list-comprehension-in-selection", "A list comprehension in Python 2 assigns its variables in the function."),
     "Global": ("global-write", "A `global` declaration affects the whole function."),
     "Exec": ("exec-in-function", "`exec` can read or change local variables by name."),
 }
