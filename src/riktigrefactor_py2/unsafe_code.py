@@ -81,8 +81,7 @@ def refuse_frame_inspection_reached_from(program: ProgramAccess, selected: list[
 
 def refuse_names_added_at_run_time(file: SourceFile, node: Node) -> None:
     """In CPython 2.7, `exec` and `import *` can add local variables, so a name in the function may not be a global."""
-    outermost = next((function for function in reversed([node, *node.ancestors()]) if function.kind in FUNCTION_SCOPES), node)
-    for inner in outermost.walk():
+    for inner in outermost_function_around(node).walk():
         if inner.kind == "Exec":
             raise _refusal(file, inner, "exec-in-function", "exec", "is used in the function")
         if inner.kind == "ImportFrom" and any(alias["name"] == "*" for alias in inner["names"]):
@@ -92,6 +91,11 @@ def refuse_names_added_at_run_time(file: SourceFile, node: Node) -> None:
                 file.start_of(inner),
                 "Import the names one by one.",
             )
+
+
+def outermost_function_around(node: Node) -> Node:
+    """The node itself when no function is around it."""
+    return next((function for function in reversed([node, *node.ancestors()]) if function.kind in FUNCTION_SCOPES), node)
 
 
 def refuse_builtins_that_read_scopes(file: SourceFile, nodes: list[Node], builtins: dict[str, str], where: str) -> None:
