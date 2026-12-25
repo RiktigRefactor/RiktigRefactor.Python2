@@ -267,6 +267,16 @@ def test_a_mistake_in_the_request_says_what_to_correct(workspace: Path, changes:
     assert_is_a_mistake(extract_variable(workspace, **changes), said)
 
 
+def test_closing_the_output_ends_the_server_quietly() -> None:
+    environment = dict(os.environ, PYTHONPATH=str(ROOT / "src"))
+    command = [sys.executable, "-m", "riktigrefactor_py2", "mcp"]
+    pipe = subprocess.PIPE
+    with subprocess.Popen(command, stdin=pipe, stdout=pipe, stderr=pipe, env=environment) as server:
+        server.stdout.close()
+        _, errors = server.communicate(json.dumps(modern(1, "tools/list")).encode() + b"\n", timeout=120)
+    assert (server.returncode, errors) == (0, b"")
+
+
 def test_a_file_that_changed_meanwhile_is_not_written(workspace: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     def change_the_file(*arguments: Any) -> CommitMessage:
         (workspace / "order.py").write_bytes(b"changed = True\n")
