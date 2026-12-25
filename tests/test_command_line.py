@@ -4,13 +4,15 @@ import codecs
 import json
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 from approvaltests import verify
 from approvaltests.core.options import Options
 
-from riktigrefactor_py2 import interpreter
+from riktigrefactor_py2 import cli, interpreter
 from riktigrefactor_py2.cli import main
+from riktigrefactor_py2.commit_message import CommitMessage, commit_message
 
 ORDER = "def total(price, qty):\n    return price * qty\n"
 
@@ -91,6 +93,20 @@ def test_global_function_assigned_in_another_file(
 def test_apply_writes_the_file(order: Path) -> None:
     assert extract("--range", "2:12-2:23", "--apply") == 0
     assert "(lambda price, qty: price * qty)(price, qty)" in order.read_text()
+
+
+def test_apply_does_not_write_a_file_that_changed_meanwhile(
+    order: Path, capsys: pytest.CaptureFixture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def change_the_file(*arguments: Any) -> CommitMessage:
+        order.write_text("changed = True\n")
+        return commit_message(*arguments)
+
+    monkeypatch.setattr(cli, "commit_message", change_the_file)
+    assert extract("--range", "2:12-2:23", "--apply", "--commit-message") == 2
+    output = capsys.readouterr()
+    assert (output.out, order.read_text()) == ("", "changed = True\n")
+    assert "order.py changed while the tool worked" in output.err
 
 
 def test_json_result(order: Path, capsys: pytest.CaptureFixture) -> None:

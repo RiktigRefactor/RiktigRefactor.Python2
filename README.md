@@ -12,6 +12,8 @@ Use [RiktigRefactor.Python](https://github.com/RiktigRefactor/RiktigRefactor.Pyt
 | [Extract Method](docs/extract-method.md) | In development |
 | [Extract Variable](docs/extract-variable.md) | In development |
 
+This list is short on purpose; RiktigRefactor.Python has more refactorings.
+
 See [Safe Python 2 to 3 migration](docs/safe-2-to-3-migration.md) for how these help move code to Python 3.
 [Hazards](docs/hazards.md) answers the specification's list of ways a refactoring can change behavior.
 
@@ -31,8 +33,11 @@ Give its path with `--python2`, or set `RIKTIG_PYTHON2`; otherwise the tool uses
 - Lines and columns start at 1, and the end of a range is exclusive.
 - Without `--apply`, the command only shows a diff.
 - `--json` prints the result in the [shared protocol](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/request-and-result-protocol.md).
+- `--commit-message` also gives a [commit message](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/commit-message-generation.md) in Arlo's Commit Notation, after the diff, or in the result with `--json`.
 - `--selection-pattern` checks the range, or finds it when there is no `--range`.
 - The exit code is 0 on success, 1 on a [refusal](docs/refusal-codes.md), and 2 on an error.
+- `./run mcp` runs an [MCP server](docs/mcp.md) for AI agents.
+- `./run explain-refusal CODE` says what a refusal means and what to do next.
 
 ## Build and test
 

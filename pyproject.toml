@@ -1,6 +1,6 @@
 [project]
 name = "riktigrefactor-py2"
-version = "0.0.1"
+dynamic = ["version"]
 description = "Behavior-preserving refactorings for Python 2.7 code."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -13,6 +13,9 @@ riktig-py2 = "riktigrefactor_py2.cli:main"
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
+
+[tool.hatch.version]
+path = "src/riktigrefactor_py2/version.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/riktigrefactor_py2"]

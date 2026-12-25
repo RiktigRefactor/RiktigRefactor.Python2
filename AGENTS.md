@@ -33,7 +33,13 @@ All in `src/riktigrefactor_py2/`:
 - `new_name.py`: refuses a name that the file already uses, or that has a role.
 - `name_in_workspace.py`: refuses a name that the rest of the workspace may look up in the module.
 - `unsafe_at_module_level.py`: what is refused because the function is found through a global variable.
-- `cli.py`, `markers.py`, `selection_pattern.py`: the command line.
+- `markers.py`, `selection_pattern.py`: how a request gives the selection.
+- `refactoring.py`: runs the refactoring that a request asks for.
+- `commit_message.py`: the suggested commit message; a new refactoring needs a title and a subject there.
+- `explanations.py`: what each refusal code means; `RIKTIG_WRITE_EXPECTED=1 ./build-and-test` copies the meanings to `docs/refusal-codes.md`.
+- `cli.py`: the command line, a thin wrapper of `refactoring.py`.
+- `mcp_server.py`, `mcp_tools.py`: the [MCP server](docs/mcp.md), another thin wrapper of it.
+- `tool_descriptions.py`: what the MCP server says to agents; a new refactoring needs an entry there.
 
 ## Test cases
 
