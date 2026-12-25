@@ -36,6 +36,7 @@ All in `src/riktigrefactor_py2/`:
 - `markers.py`, `selection_pattern.py`: how a request gives the selection.
 - `refactoring.py`: runs the refactoring that a request asks for.
 - `commit_message.py`: the suggested commit message; a new refactoring needs a title and a subject there.
+- `explanations.py`: what each refusal code means; `RIKTIG_WRITE_EXPECTED=1 ./build-and-test` copies the meanings to `docs/refusal-codes.md`.
 - `cli.py`: the command line, a thin wrapper of `refactoring.py`.
 
 ## Test cases
