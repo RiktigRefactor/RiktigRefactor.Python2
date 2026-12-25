@@ -274,6 +274,25 @@ def test_a_file_that_changed_meanwhile_is_not_written(workspace: Path, monkeypat
     assert (workspace / "order.py").read_bytes() == b"changed = True\n"
 
 
+def test_a_file_replaced_meanwhile_by_a_link_out_of_the_workspace_is_not_written(
+    workspace: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    outside = workspace.parent / "outside.py"
+    outside.write_bytes(ORDER)
+    try:
+        (workspace / "link.py").symlink_to(outside)
+    except OSError:
+        pytest.skip("this system does not let the user make links")
+
+    def replace_the_file(*arguments: Any) -> CommitMessage:
+        (workspace / "link.py").replace(workspace / "order.py")
+        return commit_message(*arguments)
+
+    monkeypatch.setattr(mcp_tools, "commit_message", replace_the_file)
+    assert_is_a_mistake(extract_variable(workspace, apply=True), "changed while the tool worked")
+    assert outside.read_bytes() == ORDER
+
+
 def test_without_python_2_the_call_is_refused(workspace: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv(ENVIRONMENT_VARIABLE, sys.executable)
     assert codes_of(extract_variable(workspace)) == ["python27-not-usable"]

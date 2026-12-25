@@ -81,7 +81,7 @@ def write(success: Success) -> None:
     """Raises `CannotWriteError`, and writes nothing, when the file changed since the tool read it or cannot be written."""
     path, result = success.request.path, success.result
     try:
-        if path.read_bytes() != success.data_read:
+        if not path.is_relative_to(success.request.root) or path.read_bytes() != success.data_read:
             raise CannotWriteError(f"{path} changed while the tool worked, so it was not written. Try again.")
         path.write_bytes(result)
     except OSError as error:
