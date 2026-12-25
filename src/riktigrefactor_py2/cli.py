@@ -8,17 +8,10 @@ import json
 import re
 import sys
 from collections.abc import Sequence
-from pathlib import Path
 
-from riktigrefactor_py2.extract_iife import extract_iife
-from riktigrefactor_py2.extract_method import extract_method
-from riktigrefactor_py2.extract_variable import extract_variable
-from riktigrefactor_py2.interpreter import ENVIRONMENT_VARIABLE, Python27
-from riktigrefactor_py2.markers import without_markers
-from riktigrefactor_py2.protocol import Position, RefusalError, TextEdit
-from riktigrefactor_py2.selection_pattern import check_pattern, range_found_by_pattern
-from riktigrefactor_py2.source_file import SourceFile, parsed
-from riktigrefactor_py2.workspace import Workspace
+from riktigrefactor_py2.interpreter import ENVIRONMENT_VARIABLE
+from riktigrefactor_py2.protocol import Position, RefusalError
+from riktigrefactor_py2.refactoring import Request, refactor, refused_to_json
 
 CODES_OF_ERRORS = {
     "file-not-found",
@@ -33,47 +26,26 @@ def main(arguments: Sequence[str] | None = None) -> int:
     for stream in (sys.stdout, sys.stderr):
         # On Windows, a pipe would get the locale's encoding and other line breaks than the file has.
         stream.reconfigure(encoding="utf-8", newline="\n")
-    root = Path(options.workspace).resolve()
-    path = (root / options.file).resolve()
-    name = path.relative_to(root).as_posix() if path.is_relative_to(root) else options.file
+    request = _request(options)
     try:
-        file, edits = _refactor(options, root, path)
+        success = refactor(request, options.python2)
     except RefusalError as refusal:
-        return _report_refusal(refusal, root, name, options.json)
-    except RecursionError:
-        too_deep = RefusalError("syntax-not-supported", "The code is nested too deeply.")
-        return _report_refusal(too_deep, root, name, options.json)
+        return _report_refusal(refusal, request, options.json)
 
-    result = file.with_edits(edits)
     if options.json:
-        changes = [edit.to_json(name) for edit in edits]
-        _print_json({"status": "success", "workspaceRoot": str(root), "edits": changes, "warnings": []})
+        _print_json(success.to_json())
     else:
-        sys.stdout.write(_diff(path.read_bytes(), result, file.encoding, name))
+        sys.stdout.write(_diff(success.data_read, success.result, success.file.encoding, request.file_in_results))
     if options.apply:
-        path.write_bytes(result)
+        request.path.write_bytes(success.result)
     return 0
 
 
-def _refactor(options: argparse.Namespace, root: Path, path: Path) -> tuple[SourceFile, list[TextEdit]]:
-    if not path.is_file() or not path.is_relative_to(root):
-        raise RefusalError("file-not-found", f"{options.file} is not a file in {root}.")
-    python27 = Python27(options.python2)
-    file, selected = without_markers(parsed(python27, path.read_bytes()), python27)
-    selected = options.range or selected
-    if selected is None:
-        if options.selection_pattern is None:
-            raise RefusalError("invalid-selection", "Give --range, --selection-pattern, or a marker in the file.")
-        selected = range_found_by_pattern(file, options.selection_pattern)
-    start, end = selected
-    if options.selection_pattern is not None:
-        check_pattern(file, start, end, options.selection_pattern)
-    workspace = Workspace(root, path)
-    if options.refactoring == "extract-method":
-        return file, extract_method(file, start, end, options.new_name, workspace, python27)
-    if options.refactoring == "extract-variable":
-        return file, extract_variable(file, start, end, options.new_name, workspace, python27)
-    return file, extract_iife(file, start, end, workspace, python27)
+def _request(options: argparse.Namespace) -> Request:
+    refactoring_options = {"newName": options.new_name} if "new_name" in options else {}
+    return Request(
+        options.refactoring, options.workspace, options.file, options.range, options.selection_pattern, refactoring_options
+    )
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -111,11 +83,11 @@ def _range(text: str) -> tuple[Position, Position]:
     return Position(start_line, start_column), Position(end_line, end_column)
 
 
-def _report_refusal(refusal: RefusalError, root: Path, name: str, as_json: bool) -> int:
+def _report_refusal(refusal: RefusalError, request: Request, as_json: bool) -> int:
     if as_json:
-        _print_json({"status": "refused", "workspaceRoot": str(root), "reasons": [refusal.to_json(name)]})
+        _print_json(refused_to_json(request, refusal))
     else:
-        place = f"{name}:{refusal.position.line}:{refusal.position.column}: " if refusal.position else ""
+        place = f"{request.file_in_results}:{refusal.position.line}:{refusal.position.column}: " if refusal.position else ""
         print(f"{place}refused [{refusal.code}]: {refusal.message}", file=sys.stderr)
         if refusal.suggestion:
             print(refusal.suggestion, file=sys.stderr)

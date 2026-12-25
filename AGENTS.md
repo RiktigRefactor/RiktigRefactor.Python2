@@ -33,7 +33,9 @@ All in `src/riktigrefactor_py2/`:
 - `new_name.py`: refuses a name that the file already uses, or that has a role.
 - `name_in_workspace.py`: refuses a name that the rest of the workspace may look up in the module.
 - `unsafe_at_module_level.py`: what is refused because the function is found through a global variable.
-- `cli.py`, `markers.py`, `selection_pattern.py`: the command line.
+- `markers.py`, `selection_pattern.py`: how a request gives the selection.
+- `refactoring.py`: runs the refactoring that a request asks for.
+- `cli.py`: the command line, a thin wrapper of `refactoring.py`.
 
 ## Test cases
 
