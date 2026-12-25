@@ -11,10 +11,12 @@ from riktigrefactor_py2.extract_method import extract_method
 from riktigrefactor_py2.extract_variable import extract_variable
 from riktigrefactor_py2.interpreter import Python27
 from riktigrefactor_py2.markers import without_markers
-from riktigrefactor_py2.protocol import Position, RefusalError, TextEdit
+from riktigrefactor_py2.protocol import Position, RefactoringWarning, RefusalError, TextEdit
 from riktigrefactor_py2.selection_pattern import check_pattern, range_found_by_pattern
 from riktigrefactor_py2.source_file import SourceFile, parsed
 from riktigrefactor_py2.workspace import Workspace
+
+EXPERIMENTAL_OPTION = "experimental"
 
 
 @dataclass(frozen=True)
@@ -49,6 +51,8 @@ class Success:
     """Without selection markers; the selection and the edits are in this text."""
     selection: tuple[Position, Position]
     edits: list[TextEdit]
+    warnings: tuple[RefactoringWarning, ...] = ()
+    """No refactoring of this tool gives any yet."""
 
     @property
     def result(self) -> bytes:
@@ -59,7 +63,7 @@ class Success:
             "status": "success",
             "workspaceRoot": str(self.request.root),
             "edits": [edit.to_json(self.request.file_in_results) for edit in self.edits],
-            "warnings": [],
+            "warnings": [warning.to_json() for warning in self.warnings],
         }
 
 

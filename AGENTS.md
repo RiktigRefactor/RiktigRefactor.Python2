@@ -35,6 +35,7 @@ All in `src/riktigrefactor_py2/`:
 - `unsafe_at_module_level.py`: what is refused because the function is found through a global variable.
 - `markers.py`, `selection_pattern.py`: how a request gives the selection.
 - `refactoring.py`: runs the refactoring that a request asks for.
+- `commit_message.py`: the suggested commit message; a new refactoring needs a title and a subject there.
 - `cli.py`: the command line, a thin wrapper of `refactoring.py`.
 
 ## Test cases

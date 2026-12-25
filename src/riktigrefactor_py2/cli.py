@@ -9,6 +9,7 @@ import re
 import sys
 from collections.abc import Sequence
 
+from riktigrefactor_py2.commit_message import commit_message
 from riktigrefactor_py2.interpreter import ENVIRONMENT_VARIABLE
 from riktigrefactor_py2.protocol import Position, RefusalError
 from riktigrefactor_py2.refactoring import Request, refactor, refused_to_json
@@ -29,13 +30,16 @@ def main(arguments: Sequence[str] | None = None) -> int:
     request = _request(options)
     try:
         success = refactor(request, options.python2)
+        message = commit_message(success, options.python2) if options.commit_message else None
     except RefusalError as refusal:
         return _report_refusal(refusal, request, options.json)
 
     if options.json:
-        _print_json(success.to_json())
+        _print_json(success.to_json() | ({"commit": message.to_json()} if message else {}))
     else:
         sys.stdout.write(_diff(success.data_read, success.result, success.file.encoding, request.file_in_results))
+        if message:
+            sys.stdout.write(f"\n{message}")
     if options.apply:
         request.path.write_bytes(success.result)
     return 0
@@ -73,6 +77,7 @@ def _add_common_options(command: argparse.ArgumentParser) -> None:
     command.add_argument("--python2", metavar="PATH", help=f"CPython 2.7.18 (default: {ENVIRONMENT_VARIABLE}, then python2.7)")
     command.add_argument("--apply", action="store_true", help="write the change instead of only showing it")
     command.add_argument("--json", action="store_true", help="print the result as JSON instead of a diff")
+    command.add_argument("--commit-message", action="store_true", help="also give a commit message in Arlo's Commit Notation")
 
 
 def _range(text: str) -> tuple[Position, Position]:

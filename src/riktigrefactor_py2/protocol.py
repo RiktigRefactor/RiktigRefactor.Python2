@@ -6,6 +6,7 @@ Lines and columns are 1-based; columns count Unicode scalar values.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import Enum, auto
 from typing import Any
 
 
@@ -26,6 +27,23 @@ class TextEdit:
 
     def to_json(self, file: str) -> dict[str, Any]:
         return {"file": file, "start": self.start.to_json(), "end": self.end.to_json(), "newText": self.new_text}
+
+
+class WarningKind(Enum):
+    SOMETHING_MAY_BREAK = auto()
+    CODE_OUTSIDE_MAY_BE_AFFECTED = auto()
+    SOMETHING_ELSE = auto()
+
+
+@dataclass(frozen=True)
+class RefactoringWarning:
+    code: str
+    message: str
+    kind: WarningKind
+    """Decides what the commit message says about it."""
+
+    def to_json(self) -> dict[str, str]:
+        return {"code": self.code, "message": self.message}
 
 
 class RefusalError(Exception):

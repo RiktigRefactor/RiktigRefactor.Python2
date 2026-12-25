@@ -31,6 +31,7 @@ Give its path with `--python2`, or set `RIKTIG_PYTHON2`; otherwise the tool uses
 - Lines and columns start at 1, and the end of a range is exclusive.
 - Without `--apply`, the command only shows a diff.
 - `--json` prints the result in the [shared protocol](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/request-and-result-protocol.md).
+- `--commit-message` also gives a [commit message](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/commit-message-generation.md) in Arlo's Commit Notation, after the diff, or in the result with `--json`.
 - `--selection-pattern` checks the range, or finds it when there is no `--range`.
 - The exit code is 0 on success, 1 on a [refusal](docs/refusal-codes.md), and 2 on an error.
 
