@@ -12,6 +12,8 @@ Use [RiktigRefactor.Python](https://github.com/RiktigRefactor/RiktigRefactor.Pyt
 | [Extract Method](docs/extract-method.md) | In development |
 | [Extract Variable](docs/extract-variable.md) | In development |
 
+This list is short on purpose; RiktigRefactor.Python has more refactorings.
+
 See [Safe Python 2 to 3 migration](docs/safe-2-to-3-migration.md) for how these help move code to Python 3.
 [Hazards](docs/hazards.md) answers the specification's list of ways a refactoring can change behavior.
 
