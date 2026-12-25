@@ -31,6 +31,10 @@ class Request:
     """The protocol's `options`, as the request gave them."""
     reads_markers: bool = False
 
+    def __post_init__(self) -> None:
+        if "\0" in self.workspace or "\0" in self.file:
+            raise RequestMistakeError("file-not-found", "The path of the workspace or the file has a NUL character.")
+
     @property
     def root(self) -> Path:
         return Path(self.workspace).resolve()
