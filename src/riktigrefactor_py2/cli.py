@@ -12,8 +12,9 @@ from collections.abc import Sequence
 from riktigrefactor_py2.commit_message import commit_message
 from riktigrefactor_py2.explanations import UnknownCodeError, explain, text_of
 from riktigrefactor_py2.interpreter import ENVIRONMENT_VARIABLE
+from riktigrefactor_py2.mcp_server import serve_standard_streams
 from riktigrefactor_py2.protocol import Position, RefusalError
-from riktigrefactor_py2.refactoring import Request, refactor, refused_to_json
+from riktigrefactor_py2.refactoring import CannotWriteError, Request, refactor, refused_to_json, write
 
 CODES_OF_ERRORS = {
     "file-not-found",
@@ -30,12 +31,21 @@ def main(arguments: Sequence[str] | None = None) -> int:
         stream.reconfigure(encoding="utf-8", newline="\n")
     if options.command == "explain-refusal":
         return _explain_refusal(options.code, options.json)
+    if options.command == "mcp":
+        serve_standard_streams(options.python2)
+        return 0
     request = _request(options)
     try:
         success = refactor(request, options.python2)
         message = commit_message(success, options.python2) if options.commit_message else None
     except RefusalError as refusal:
         return _report_refusal(refusal, request, options.json)
+    if options.apply:
+        try:
+            write(success)
+        except CannotWriteError as error:
+            print(error, file=sys.stderr)
+            return 2
 
     if options.json:
         _print_json(success.to_json() | ({"commit": message.to_json()} if message else {}))
@@ -43,8 +53,6 @@ def main(arguments: Sequence[str] | None = None) -> int:
         sys.stdout.write(_diff(success.data_read, success.result, success.file.encoding, request.file_in_results))
         if message:
             sys.stdout.write(f"\n{message}")
-    if options.apply:
-        request.path.write_bytes(success.result)
     return 0
 
 
@@ -64,7 +72,7 @@ def _explain_refusal(code: str, as_json: bool) -> int:
 def _request(options: argparse.Namespace) -> Request:
     refactoring_options = {"newName": options.new_name} if "new_name" in options else {}
     return Request(
-        options.command, options.workspace, options.file, options.range, options.selection_pattern, refactoring_options
+        options.command, options.workspace, options.file, options.range, options.selection_pattern, refactoring_options, True
     )
 
 
@@ -82,6 +90,8 @@ def _parser() -> argparse.ArgumentParser:
     variable = commands.add_parser("extract-variable", help="assign an expression to a new local variable before its statement")
     variable.add_argument("--new-name", required=True, metavar="NAME", help="the name of the new variable")
     _add_common_options(variable)
+    mcp = commands.add_parser("mcp", help="run an MCP server for AI agents on stdin and stdout")
+    _add_python2_option(mcp)
     explain_refusal = commands.add_parser("explain-refusal", help="say what a refusal code means, and what to do next")
     explain_refusal.add_argument("code", metavar="CODE", help="such as evaluation-order-changes")
     explain_refusal.add_argument("--json", action="store_true", help="print the explanation as JSON")
@@ -93,10 +103,14 @@ def _add_common_options(command: argparse.ArgumentParser) -> None:
     command.add_argument("--file", required=True, help="the file to edit, relative to the workspace")
     command.add_argument("--range", type=_range, metavar="L:C-L:C", help="1-based lines and columns; the end is exclusive")
     command.add_argument("--selection-pattern", metavar="REGEX", help="checks the range, or finds it")
-    command.add_argument("--python2", metavar="PATH", help=f"CPython 2.7.18 (default: {ENVIRONMENT_VARIABLE}, then python2.7)")
+    _add_python2_option(command)
     command.add_argument("--apply", action="store_true", help="write the change instead of only showing it")
     command.add_argument("--json", action="store_true", help="print the result as JSON instead of a diff")
     command.add_argument("--commit-message", action="store_true", help="also give a commit message in Arlo's Commit Notation")
+
+
+def _add_python2_option(command: argparse.ArgumentParser) -> None:
+    command.add_argument("--python2", metavar="PATH", help=f"CPython 2.7.18 (default: {ENVIRONMENT_VARIABLE}, then python2.7)")
 
 
 def _range(text: str) -> tuple[Position, Position]:

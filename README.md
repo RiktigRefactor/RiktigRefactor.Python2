@@ -36,6 +36,7 @@ Give its path with `--python2`, or set `RIKTIG_PYTHON2`; otherwise the tool uses
 - `--commit-message` also gives a [commit message](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/commit-message-generation.md) in Arlo's Commit Notation, after the diff, or in the result with `--json`.
 - `--selection-pattern` checks the range, or finds it when there is no `--range`.
 - The exit code is 0 on success, 1 on a [refusal](docs/refusal-codes.md), and 2 on an error.
+- `./run mcp` runs an [MCP server](docs/mcp.md) for AI agents.
 - `./run explain-refusal CODE` says what a refusal means and what to do next.
 
 ## Build and test

@@ -1,4 +1,4 @@
-"""The library: runs one refactoring as a request asks. The command line is a thin wrapper of it."""
+"""The library: runs one refactoring as a request asks. The command line and the MCP server are thin wrappers of it."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from riktigrefactor_py2.extract_method import extract_method
 from riktigrefactor_py2.extract_variable import extract_variable
 from riktigrefactor_py2.interpreter import Python27
 from riktigrefactor_py2.markers import without_markers
-from riktigrefactor_py2.protocol import Position, RefactoringWarning, RefusalError, TextEdit
+from riktigrefactor_py2.protocol import Position, RefactoringWarning, RefusalError, RequestMistakeError, TextEdit
 from riktigrefactor_py2.selection_pattern import check_pattern, range_found_by_pattern
 from riktigrefactor_py2.source_file import SourceFile, parsed
 from riktigrefactor_py2.workspace import Workspace
@@ -29,6 +29,7 @@ class Request:
     selection_pattern: str | None
     options: dict[str, Any]
     """The protocol's `options`, as the request gave them."""
+    reads_markers: bool = False
 
     @property
     def root(self) -> Path:
@@ -72,6 +73,21 @@ def refused_to_json(request: Request, refusal: RefusalError) -> dict[str, Any]:
     return {"status": "refused", "workspaceRoot": str(request.root), "reasons": reasons}
 
 
+class CannotWriteError(Exception):
+    pass
+
+
+def write(success: Success) -> None:
+    """Raises `CannotWriteError`, and writes nothing, when the file changed since the tool read it or cannot be written."""
+    path, result = success.request.path, success.result
+    try:
+        if path.read_bytes() != success.data_read:
+            raise CannotWriteError(f"{path} changed while the tool worked, so it was not written. Try again.")
+        path.write_bytes(result)
+    except OSError as error:
+        raise CannotWriteError(f"{path} cannot be written: {error.strerror}.") from error
+
+
 def refactor(request: Request, python2: str | None) -> Success:
     """Changes no file. Raises `RefusalError`."""
     try:
@@ -82,11 +98,15 @@ def refactor(request: Request, python2: str | None) -> Success:
 
 def _refactor(request: Request, python2: str | None) -> Success:
     root, path = request.root, request.path
+    if not root.is_dir():
+        raise RequestMistakeError("file-not-found", f"The workspace directory {root} does not exist.")
     if not path.is_file() or not path.is_relative_to(root):
-        raise RefusalError("file-not-found", f"{request.file} is not a file in {root}.")
+        raise RequestMistakeError("file-not-found", f"{request.file} is not a file in {root}.")
     python27 = Python27(python2)
     data = path.read_bytes()
-    file, marked = without_markers(parsed(python27, data), python27)
+    file, marked = parsed(python27, data), None
+    if request.reads_markers:
+        file, marked = without_markers(file, python27)
     selection = request.selection or marked
     if selection is None:
         if request.selection_pattern is None:

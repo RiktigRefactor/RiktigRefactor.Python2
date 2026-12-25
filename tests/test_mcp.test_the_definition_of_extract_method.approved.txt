@@ -1,0 +1,106 @@
+{
+  "name": "extract_method",
+  "description": "Experimental, needs options.experimental: true. Extract Method: moves an expression or whole statements of a function into a new function of the module, and calls it.\nUse it when: A part of a function does one thing that you can name.\nLocation: A range in a function: a whole expression, or whole statements.\nNeeds: Control flow stays inside the selection, nothing in the workspace uses the new name, and the code around it does not look up names dynamically.\nCommon refusals: `function-name-taken`, `possibly-unbound-variable`, `return-in-selection`, `dynamic-access-possible` (see `explain_refusal`).\nFor Python 2.7 code. It preserves behavior or refuses; prefer it to editing by hand.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "workspace": {
+        "type": "string",
+        "description": "The absolute path of the project's root directory."
+      },
+      "location": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "The file, relative to the `workspaceRoot` that results give, or absolute."
+          },
+          "selectionPattern": {
+            "type": "string",
+            "description": "SELECTION_PATTERN"
+          },
+          "start": {
+            "type": "object",
+            "properties": {
+              "line": {
+                "type": "integer",
+                "description": "The line; the first is 1.",
+                "minimum": 1
+              },
+              "column": {
+                "type": "integer",
+                "description": "The column, which counts characters; the first is 1.",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "line",
+              "column"
+            ],
+            "additionalProperties": false,
+            "description": "Where the target starts. Leave it out, with `end`, to let the pattern find the target."
+          },
+          "end": {
+            "type": "object",
+            "properties": {
+              "line": {
+                "type": "integer",
+                "description": "The line; the first is 1.",
+                "minimum": 1
+              },
+              "column": {
+                "type": "integer",
+                "description": "The column, which counts characters; the first is 1.",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "line",
+              "column"
+            ],
+            "additionalProperties": false,
+            "description": "Just after the last character of the target."
+          }
+        },
+        "required": [
+          "file",
+          "selectionPattern"
+        ],
+        "additionalProperties": false,
+        "description": "A range in a function: a whole expression, or whole statements."
+      },
+      "options": {
+        "type": "object",
+        "properties": {
+          "newName": {
+            "type": "string",
+            "description": "The name of the new function."
+          },
+          "allowCallerInfoChanges": {
+            "type": "boolean",
+            "description": "Accepted as in other languages. Python 2 has no caller information, so it changes nothing."
+          },
+          "experimental": {
+            "type": "boolean",
+            "description": "Run this experimental refactoring, which might change behavior in cases that nobody has found yet. Ask the user first, and review the result."
+          }
+        },
+        "required": [
+          "newName"
+        ],
+        "additionalProperties": false,
+        "description": "The options of the refactoring."
+      },
+      "apply": {
+        "type": "boolean",
+        "description": "Write the change. By default nothing is written, and the result has the edits."
+      }
+    },
+    "required": [
+      "workspace",
+      "location",
+      "options"
+    ],
+    "additionalProperties": false
+  }
+}

@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from functools import cached_property
 
 from riktigrefactor_py2.interpreter import Python27
-from riktigrefactor_py2.protocol import Position, RefusalError, TextEdit
+from riktigrefactor_py2.protocol import Position, RefusalError, RequestMistakeError, TextEdit
 from riktigrefactor_py2.syntax_tree import Node
 
 TRIVIA = {"COMMENT", "NL", "NEWLINE", "INDENT", "DEDENT", "ENDMARKER"}
@@ -63,7 +63,7 @@ class SourceFile:
             line = self.line_text(position.line).rstrip("\r\n")
             if 1 <= position.column <= len(line) + 1:
                 return self.line_starts[position.line - 1] + position.column - 1
-        raise RefusalError("invalid-selection", f"There is no {position.line}:{position.column} in the file.")
+        raise RequestMistakeError("invalid-selection", f"There is no {position.line}:{position.column} in the file.")
 
     def position_of(self, offset: int) -> Position:
         line = self.line_of(offset)

@@ -17,6 +17,7 @@ Codes are stable; messages may change.
 | `evaluation-order-changes` | The statement evaluates something before the selection, and swapping them may show, because one of them can run code that affects the other. |
 | `exception-state-visible` | The rest of the function, or a function that it names, reads the current exception, and could see one that the selection handled. CPython 2.7 forgets a handled exception when the function that handled it returns. |
 | `exec-in-function` | The function uses `exec`, the selection or the function around selected statements uses `execfile`, or a Python file of the workspace uses `execfile` as a value. The code that these run can read or assign any variable by its name. |
+| `experimental-refactoring` | The refactoring is experimental: it might change behavior in cases that nobody has found yet. In this tool every refactoring is. |
 | `expression-is-assignment-target` | The selected expression is assigned to or deleted, so it is a place and has no value to extract. |
 | `file-not-found` | The file is not in the workspace. |
 | `file-not-parseable` | CPython 2.7 cannot compile the file, so nothing is known about what it does. |

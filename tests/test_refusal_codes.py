@@ -14,8 +14,10 @@ from riktigrefactor_py2.explanations import EXPLANATIONS
 
 ROOT = Path(__file__).parent.parent
 QUOTED_CODE = re.compile(r'"([a-z0-9]+(?:-[a-z0-9]+)+)"')
-FILES_THAT_ONLY_MENTION_CODES = {"explanations.py"}
+FILES_THAT_ONLY_MENTION_CODES = {"explanations.py", "tool_descriptions.py"}
 NOT_CODES = {
+    "2025-11-25",
+    "2026-07-28",
     "explain-refusal",
     "extract-iife",
     "extract-method",

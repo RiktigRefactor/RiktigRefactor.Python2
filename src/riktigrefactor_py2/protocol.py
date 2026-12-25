@@ -65,6 +65,10 @@ class RefusalError(Exception):
         return reason
 
 
+class RequestMistakeError(RefusalError):
+    """The request cannot be acted on, which says nothing about the code: the MCP server gives only the message."""
+
+
 def verification_failed(message: str) -> RefusalError:
     return RefusalError(
         "internal-verification-failed",

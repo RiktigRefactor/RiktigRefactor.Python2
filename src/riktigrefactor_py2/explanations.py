@@ -103,6 +103,11 @@ EXPLANATIONS: dict[str, Explanation] = {
             "When the message names another file, look there for `execfile` that is not called at once.",
         ),
     ),
+    "experimental-refactoring": Explanation(
+        "The refactoring is experimental: it might change behavior in cases that nobody has found yet. "
+        "In this tool every refactoring is.",
+        ('Ask the user, then give `"experimental": true` in `options`, and review the result.',),
+    ),
     "expression-is-assignment-target": Explanation(
         "The selected expression is assigned to or deleted, so it is a place and has no value to extract.",
         ("Select the value on the right side, or the whole statement.",),
