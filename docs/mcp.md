@@ -27,7 +27,6 @@ It needs CPython 2.7.18, found as for [the command line](../README.md#use): `mcp
   The command line does not ask for that yet.
 - A successful result always has the [commit message](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/commit-message-generation.md) in `commit`.
 - Selection markers in files are not read.
-- There is no `batch` tool, because this tool has no batch mode.
 
 ## Protocol
 

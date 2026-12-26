@@ -20,6 +20,6 @@
 - Succeed with the warning `comment-lost`, instead of refusing, when a comment or documentation would be lost.
 - Follow the rules on [caller information](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/correctness-and-refusal-principles.md#caller-information), [moving and copying statements](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/correctness-and-refusal-principles.md#moving-and-copying-statements), [members with a role](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/correctness-and-refusal-principles.md#members-with-a-role) and [new names](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/correctness-and-refusal-principles.md#new-names).
 - [`llms.txt`](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/ai-agent-support.md#llmstxt), and a `SKILL.md` with the table of [when-and-why.md](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/refactorings/when-and-why.md#by-goal).
-- Batch mode, `--commit`, `verify-commit`, `report-issue` (then name it in the MCP server's text for a crash), and opt-in telemetry.
+- `--commit`, `verify-commit`, `report-issue` (then name it in the MCP server's text for a crash), and opt-in telemetry.
 - Ship riktig-py2 [standalone](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/correctness-and-refusal-principles.md#standalone): an executable with an embedded interpreter, which asks the project's own Python for what depends on its version.
 - Check that a Dependabot pull request merges by itself.
