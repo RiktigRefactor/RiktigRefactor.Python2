@@ -2,6 +2,7 @@
 
 Refactorings for Python 2.7 code on CPython.
 The specification is the source of truth: <https://github.com/RiktigRefactor/riktigrefactor.spec>
+A refactoring gets its ✅ only by the steps in [hardening.md](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/hardening.md).
 
 ## Architecture
 
