@@ -34,6 +34,7 @@ Pick the logic worth testing: calculations, parsing, decisions.
 1. Write tests for the new method.
 
 Move the logic you want to test into its own function, and leave the I/O and other dependencies behind.
+[Replace Suppliers](https://jay.bazuzi.com/Replace-Suppliers/) shows how to do this when a function reads its inputs from a large object.
 
 [Extract IIFE](https://github.com/RiktigRefactor/RiktigRefactor.Spec/blob/main/refactorings/extract-iife.md) and Extract Variable are what break the dependencies, anywhere in a function.
 Extract Method then moves the code to where a test can call it.
