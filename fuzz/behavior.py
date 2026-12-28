@@ -269,7 +269,7 @@ def check_program(seed: int, attempts: int, refactorings: list[str]) -> tuple[Co
     python27 = Python27()
     counts: Counter = Counter()
     file = random_program(seed, PRELUDE, python27)
-    results = []
+    results: list[str | None] = []
     for start, end in places(file, random.Random(seed), attempts):
         for refactoring in refactorings:
             try:
