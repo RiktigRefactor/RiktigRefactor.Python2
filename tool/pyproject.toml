@@ -17,6 +17,8 @@ build-backend = "hatchling.build"
 [tool.hatch.version]
 path = "src/riktigrefactor_py2/version.py"
 
+[tool.hatch.build.targets.sdist.hooks.custom]
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/riktigrefactor_py2"]
 
@@ -27,7 +29,7 @@ addopts = "-p no:cacheprovider"
 
 [tool.ruff]
 line-length = 130
-extend-exclude = ["*.md", ".claude", "tests/cases", "fuzz/futurize", "src/riktigrefactor_py2/python27"]
+extend-exclude = ["*.md", "src/riktigrefactor_py2/python27"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]

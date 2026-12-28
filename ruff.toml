@@ -1,0 +1,2 @@
+# The Python 3 code is in tool/, with its settings. This keeps ruff, started here, off the Python 2 files.
+extend-exclude = ["*.md", ".claude", "tests/cases", "fuzz/futurize"]
