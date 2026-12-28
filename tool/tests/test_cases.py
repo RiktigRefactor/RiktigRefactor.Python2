@@ -1,4 +1,4 @@
-"""Runs the cases under tests/cases (the specification's test-case-format.md) with CPython 2.7.
+"""Runs the cases under tests/cases, at the root of the repository (the specification's test-case-format.md) with CPython 2.7.
 
 The selection may be in any file of input/; main.py is the program.
 Every case of Extract IIFE also runs through Extract Method.
@@ -27,7 +27,7 @@ from riktigrefactor_py2.protocol import Position, RefusalError
 from riktigrefactor_py2.source_file import SourceFile, parsed
 from riktigrefactor_py2.workspace import Workspace
 
-CASES = Path(__file__).parent / "cases"
+CASES = Path(__file__).parents[2] / "tests" / "cases"
 CITATION = re.compile(r"Python 2\.7 §\d+(\.\d+)* \S.*")
 IIFE_CASES_THAT_EXTRACT_METHOD_REFUSES = {
     "expression/private-name-mangling": "private-name-in-class",
@@ -68,7 +68,7 @@ class Case:
         return completed
 
     def check_input(self) -> bytes:
-        before = self.run()
+        before: subprocess.CompletedProcess[bytes] = self.run()
         assert before.returncode == 0, f"the input program fails (a bad test):\n{before.stderr.decode()}"
         return before.stdout
 

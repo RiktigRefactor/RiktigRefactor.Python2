@@ -4,6 +4,11 @@ Refactorings for Python 2.7 code on CPython.
 The specification is the source of truth: <https://github.com/RiktigRefactor/riktigrefactor.spec>
 A refactoring gets its ✅ only by the steps in [hardening.md](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/hardening.md).
 
+## Layout
+
+- The Python 3 code is in `tool/`, so that riktig-py, which cannot parse the Python 2 files in `tests/cases/` and `fuzz/futurize/`, can use it as its workspace.
+- Run riktig-py with `--workspace tool`.
+
 ## Architecture
 
 - The tool runs on Python 3 and edits the source.
@@ -13,7 +18,7 @@ A refactoring gets its ✅ only by the steps in [hardening.md](https://github.co
 
 ### Modules
 
-All in `src/riktigrefactor_py2/`:
+All in `tool/src/riktigrefactor_py2/`:
 
 - `python27/report.py`: the only code that runs on 2.7; it reports the syntax tree, scopes and tokens.
 - `interpreter.py`: finds and runs CPython 2.7.
@@ -48,7 +53,7 @@ All in `src/riktigrefactor_py2/`:
 - They have the [specification's format](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/test-case-format.md).
 - `RIKTIG_WRITE_EXPECTED=1 ./build-and-test` writes `expected/`; read it before you keep it.
 - Cite the [Python 2.7 Language Reference](https://docs.python.org/2.7/reference/) as `Python 2.7 §7.4 The try statement`.
-- After a change to the analysis, also run `fuzz/behavior.py`.
+- After a change to the analysis, also run `tool/fuzz/behavior.py`.
 
 ## Working rules
 

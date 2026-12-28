@@ -20,7 +20,7 @@ from riktigrefactor_py2.explanations import EXPLANATIONS
 from riktigrefactor_py2.interpreter import ENVIRONMENT_VARIABLE
 from riktigrefactor_py2.tool_descriptions import SELECTION_PATTERN, TOOL_DESCRIPTIONS
 
-ROOT = Path(__file__).parent.parent
+ROOT = Path(__file__).parents[2]
 RUN = ROOT / ("run.cmd" if os.name == "nt" else "run")
 ORDER = b"def total(price, qty):\n    return price * qty\n"
 REFACTORING_TOOLS = ["extract_iife", "extract_method", "extract_variable"]
@@ -46,7 +46,7 @@ def call(tool: str, arguments: dict, request_id: int = 1) -> dict:
 def speak(*messages: dict | str, command: tuple[str | Path, ...] = (sys.executable, "-m", "riktigrefactor_py2")) -> list[dict]:
     """Starts the server, sends every message, and ends its input; a `str` is sent as it is."""
     lines = [message if isinstance(message, str) else json.dumps(message) for message in messages]
-    environment = dict(os.environ, PYTHONPATH=str(ROOT / "src"))
+    environment = dict(os.environ, PYTHONPATH=str(ROOT / "tool" / "src"))
     given = "".join(line + "\n" for line in lines).encode()
     completed = subprocess.run([*command, "mcp"], input=given, capture_output=True, env=environment, timeout=120)
     assert completed.returncode == 0, completed.stderr.decode("utf-8", "replace")
@@ -268,7 +268,7 @@ def test_a_mistake_in_the_request_says_what_to_correct(workspace: Path, changes:
 
 
 def test_closing_the_output_ends_the_server_quietly() -> None:
-    environment = dict(os.environ, PYTHONPATH=str(ROOT / "src"))
+    environment = dict(os.environ, PYTHONPATH=str(ROOT / "tool" / "src"))
     command = [sys.executable, "-m", "riktigrefactor_py2", "mcp"]
     pipe = subprocess.PIPE
     with subprocess.Popen(command, stdin=pipe, stdout=pipe, stderr=pipe, env=environment) as server:

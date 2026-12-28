@@ -4,7 +4,7 @@ The answers of this repo to the specification's [hazard list](https://github.com
 
 - **IIFE** is Extract Non-capturing Lambda / IIFE, **Method** is Extract Method, **Variable** is Extract Variable.
 - Method moves the code as IIFE does, so an answer for IIFE also holds for Method unless Method has its own.
-- A check is a function in `src/riktigrefactor_py2/`; a case is a directory in `tests/cases/`.
+- A check is a function in `tool/src/riktigrefactor_py2/`; a case is a directory in `tests/cases/`.
 - A limitation links the page that documents it, which names the entry of the specification's `limitations.md`.
 
 ## Which names mean what

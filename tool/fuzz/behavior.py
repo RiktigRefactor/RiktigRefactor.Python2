@@ -1,6 +1,6 @@
 """Refactors random places in random Python 2.7 programs, and compares what the programs do before and after.
 
-    RIKTIG_PYTHON2=... PYTHONPATH=src python3 fuzz/behavior.py --programs 200 --seed 1
+    RIKTIG_PYTHON2=... PYTHONPATH=tool/src python3 tool/fuzz/behavior.py --programs 200 --seed 1
 
 Every operation of a program is logged, so another order, count, value, or exception shows.
 A program must not show the order of a dict whose keys are hashed by address, because that differs between runs.
@@ -269,7 +269,7 @@ def check_program(seed: int, attempts: int, refactorings: list[str]) -> tuple[Co
     python27 = Python27()
     counts: Counter = Counter()
     file = random_program(seed, PRELUDE, python27)
-    results = []
+    results: list[str | None] = []
     for start, end in places(file, random.Random(seed), attempts):
         for refactoring in refactorings:
             try:

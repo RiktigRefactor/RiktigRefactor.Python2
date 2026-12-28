@@ -12,4 +12,4 @@ fi
 export RIKTIG_PYTHON2
 # Git Bash would rewrite arguments that look like Unix paths, such as a selection pattern.
 export MSYS2_ARG_CONV_EXCL='*'
-PYTHONPATH="$repo/src" exec "$python3" -m riktigrefactor_py2 "$@"
+PYTHONPATH="$repo/tool/src" exec "$python3" -m riktigrefactor_py2 "$@"

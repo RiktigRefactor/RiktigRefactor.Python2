@@ -61,7 +61,7 @@ def serve(incoming: BinaryIO, outgoing: BinaryIO, python2: str | None) -> None:
         try:
             message = json.loads(line.decode("utf-8"))
         except (ValueError, RecursionError):
-            response = _error(None, PARSE_ERROR, "Parse error: a line is not JSON.")
+            response: dict[str, Any] | None = _error(None, PARSE_ERROR, "Parse error: a line is not JSON.")
         else:
             response = _response_to(message, python2)
         if response is not None:

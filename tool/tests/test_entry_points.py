@@ -6,7 +6,7 @@ import os
 import subprocess
 from pathlib import Path
 
-RUN = Path(__file__).parent.parent / ("run.cmd" if os.name == "nt" else "run")
+RUN = Path(__file__).parents[2] / ("run.cmd" if os.name == "nt" else "run")
 
 
 def test_run_passes_arguments_and_bytes_through_unchanged(tmp_path: Path) -> None:

@@ -10,6 +10,8 @@ fi
 
 mise --quiet install
 mise exec -- python -m pip install --quiet --disable-pip-version-check -r requirements-dev.txt
+# Every Python 3 file is in tool/; the Python 2 files outside it are not for these tools.
+cd tool
 mise exec -- ruff check
 mise exec -- ruff format --check
 mise exec -- python -m pytest -n auto "$@"

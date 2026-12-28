@@ -3,5 +3,6 @@ set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
+cd tool
 mise exec -- ruff check --fix
 mise exec -- ruff format

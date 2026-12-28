@@ -47,7 +47,7 @@ These are the rules of [RiktigRefactor.Python](https://github.com/RiktigRefactor
    with a value, with `None` at the end of the body, or with an exception.
    The new function gives the same, and `return` passes it on; a generator ends after its last statement anyway.
    A function or generator expression made earlier could still read a variable that the selection assigns; the tool refuses that.
-1. The selection holds only syntax on an [allow-list](../src/riktigrefactor_py2/function_body_syntax.py).
+1. The selection holds only syntax on an [allow-list](../tool/src/riktigrefactor_py2/function_body_syntax.py).
 1. CPython 2.7 parses the result, and the tool checks that only the new function and its call were added,
    that every name is looked up as before, and that the new function captures nothing.
 
