@@ -68,7 +68,7 @@ class Case:
         return completed
 
     def check_input(self) -> bytes:
-        before = self.run()
+        before: subprocess.CompletedProcess[bytes] = self.run()
         assert before.returncode == 0, f"the input program fails (a bad test):\n{before.stderr.decode()}"
         return before.stdout
 
