@@ -198,7 +198,7 @@ def extract_method(*options: str) -> int:
     return main(["extract-method", "--file", "order.py", "--range", "2:12-2:23", *options])
 
 
-def test_extract_method_previews_a_diff(order: Path, capsys: pytest.CaptureFixture) -> None:
+def test_extract_method_previews_a_diff(order: Path, capsys: pytest.CaptureFixture[str]) -> None:
     """
     --- a/order.py
     +++ b/order.py
