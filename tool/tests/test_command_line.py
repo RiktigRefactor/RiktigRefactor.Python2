@@ -214,7 +214,7 @@ def test_extract_method_previews_a_diff(order: Path, capsys: pytest.CaptureFixtu
     verify(capsys.readouterr().out, options=Options().inline())
 
 
-def test_extract_method_lists_both_edits(order: Path, capsys: pytest.CaptureFixture) -> None:
+def test_extract_method_lists_both_edits(order: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert extract_method("--new-name", "multiplied", "--json") == 0
     edits = json.loads(capsys.readouterr().out)["edits"]
     assert [edit["start"]["line"] for edit in edits] == [1, 2]
