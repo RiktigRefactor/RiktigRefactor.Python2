@@ -248,7 +248,7 @@ def test_name_in_another_file(order: Path, capsys: pytest.CaptureFixture[str], o
 
 
 @pytest.mark.parametrize("name", ["2x", "a b", "with", "", "caf\u00e9"])
-def test_invalid_function_name(order: Path, capsys: pytest.CaptureFixture, name: str) -> None:
+def test_invalid_function_name(order: Path, capsys: pytest.CaptureFixture[str], name: str) -> None:
     assert extract_method("--new-name", name, "--json") == 1
     assert json.loads(capsys.readouterr().out)["reasons"][0]["code"] == "invalid-function-name"
 
