@@ -5,6 +5,7 @@ from __future__ import annotations
 import codecs
 from dataclasses import dataclass
 from functools import cached_property
+from typing import Any
 
 from riktigrefactor_py2.interpreter import Python27
 from riktigrefactor_py2.protocol import Position, RefusalError, RequestMistakeError, TextEdit
