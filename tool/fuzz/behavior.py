@@ -298,7 +298,7 @@ def main() -> int:
     parser.add_argument("--seed", type=int, default=0, help="the seed of the first program")
     parser.add_argument("--refactoring", choices=REFACTORINGS, action="append", help="only this one; can be repeated")
     options = parser.parse_args()
-    totals: Counter = Counter()
+    totals: Counter[str] = Counter()
     failures: list[str] = []
     seeds = range(options.seed, options.seed + options.programs)
     with ProcessPoolExecutor() as pool:
