@@ -44,9 +44,9 @@ def call(tool: str, arguments: dict[str, object], request_id: int = 1) -> dict[s
 
 
 def speak(
-    *messages: dict | str,
+    *messages: dict[str, object] | str,
     command: tuple[str | Path, ...] = (sys.executable, "-m", "riktigrefactor_py2"),
-) -> list[dict]:
+) -> list[dict[str, Any]]:
     """Starts the server, sends every message, and ends its input; a `str` is sent as it is."""
     lines = [message if isinstance(message, str) else json.dumps(message) for message in messages]
     environment = dict(os.environ, PYTHONPATH=str(ROOT / "tool" / "src"))
