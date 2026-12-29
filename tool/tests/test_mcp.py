@@ -39,7 +39,7 @@ def modern(request_id: int | str, method: str, version: str = "2026-07-28", **pa
     return {"jsonrpc": "2.0", "id": request_id, "method": method, "params": {**params, "_meta": meta}}
 
 
-def call(tool: str, arguments: dict, request_id: int = 1) -> dict:
+def call(tool: str, arguments: dict[str, object], request_id: int = 1) -> dict[str, Any]:
     return modern(request_id, "tools/call", name=tool, arguments=arguments)
 
 
