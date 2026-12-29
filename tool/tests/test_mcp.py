@@ -56,7 +56,7 @@ def speak(
     return [json.loads(line) for line in completed.stdout.splitlines()]
 
 
-def arguments_for(directory: Path, **changes: Any) -> dict:
+def arguments_for(directory: Path, **changes: Any) -> dict[str, object]:
     """Of `extract_variable`."""
     return {
         "workspace": str(directory),
