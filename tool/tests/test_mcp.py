@@ -221,7 +221,7 @@ RANGE = {"start": {"line": 2, "column": 12}, "end": {"line": 2, "column": 23}}
         ({"selectionPattern": r"qty \* price", **RANGE}, "selection-pattern-mismatch"),
     ],
 )
-def test_a_wrong_location_is_refused(workspace: Path, location: dict, code: str) -> None:
+def test_a_wrong_location_is_refused(workspace: Path, location: dict[str, object], code: str) -> None:
     assert codes_of(extract_variable(workspace, location={"file": "order.py", **location})) == [code]
 
 
