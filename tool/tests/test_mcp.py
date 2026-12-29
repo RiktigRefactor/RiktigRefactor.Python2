@@ -182,7 +182,7 @@ def test_preview_gives_the_edits_and_the_commit_message_and_writes_nothing(works
 
 @pytest.mark.parametrize("tool", REFACTORING_TOOLS)
 def test_every_refactoring_gives_the_result_of_the_command_line(
-    workspace: Path, capsys: pytest.CaptureFixture, tool: str
+    workspace: Path, capsys: pytest.CaptureFixture[str], tool: str
 ) -> None:
     new_name = {} if tool == "extract_iife" else {"newName": "subtotal"}
     arguments = arguments_for(workspace, options=new_name | {"experimental": True})
