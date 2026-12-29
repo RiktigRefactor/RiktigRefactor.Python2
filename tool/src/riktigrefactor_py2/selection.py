@@ -130,7 +130,7 @@ def _replaced_node(old: Any, new: Any, placeholder: str) -> Node | list[Node]:
     raise _NothingToReplace
 
 
-def _replaced_part_of_list(old: list, new: list, placeholder: str) -> Node | list[Node]:
+def _replaced_part_of_list(old: list[Any], new: list[Any], placeholder: str) -> Node | list[Node]:
     for index, item in enumerate(new):
         if isinstance(item, Node) and item.kind == "Expr" and _is_placeholder(item["value"], placeholder):
             after = len(new) - index - 1
