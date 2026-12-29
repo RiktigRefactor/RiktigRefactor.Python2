@@ -146,7 +146,7 @@ def test_json_refusal(order: Path, capsys: pytest.CaptureFixture[str]) -> None:
         ([], "invalid-selection"),
     ],
 )
-def test_selection_pattern(order: Path, capsys: pytest.CaptureFixture, options: list[str], code: str | None) -> None:
+def test_selection_pattern(order: Path, capsys: pytest.CaptureFixture[str], options: list[str], code: str | None) -> None:
     extract("--json", *options)
     result = json.loads(capsys.readouterr().out)
     assert [reason["code"] for reason in result.get("reasons", [])] == ([code] if code else [])
