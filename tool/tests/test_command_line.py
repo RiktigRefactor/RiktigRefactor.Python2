@@ -29,7 +29,7 @@ def extract(*options: str) -> int:
     return main(["extract-iife", "--file", "order.py", *options])
 
 
-def test_previews_a_diff(order: Path, capsys: pytest.CaptureFixture) -> None:
+def test_previews_a_diff(order: Path, capsys: pytest.CaptureFixture[str]) -> None:
     """
     --- a/order.py
     +++ b/order.py
