@@ -69,7 +69,7 @@ def extract_variable(directory: Path, **changes: Any) -> dict[str, Any]:
     return mcp_tools.call_tool("extract_variable", arguments_for(directory, **changes), None)
 
 
-def codes_of(result: dict) -> list[str]:
+def codes_of(result: dict[str, Any]) -> list[str]:
     assert result["isError"] is True
     return [reason["code"] for reason in result["structuredContent"]["reasons"]]
 
