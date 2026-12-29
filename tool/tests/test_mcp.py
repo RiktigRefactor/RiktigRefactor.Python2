@@ -74,7 +74,7 @@ def codes_of(result: dict[str, Any]) -> list[str]:
     return [reason["code"] for reason in result["structuredContent"]["reasons"]]
 
 
-def assert_is_a_mistake(result: dict, said: str) -> None:
+def assert_is_a_mistake(result: dict[str, Any], said: str) -> None:
     assert result["isError"] is True
     assert said in result["content"][0]["text"]
     assert "structuredContent" not in result
