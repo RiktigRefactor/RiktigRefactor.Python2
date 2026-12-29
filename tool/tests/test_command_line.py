@@ -238,7 +238,9 @@ def test_extract_method_lists_both_edits(order: Path, capsys: pytest.CaptureFixt
         (".venv/shop.py", "multiplied\n", False),
     ],
 )
-def test_name_in_another_file(order: Path, capsys: pytest.CaptureFixture[str], other_file: str, content: str, is_taken: bool) -> None:
+def test_name_in_another_file(
+    order: Path, capsys: pytest.CaptureFixture[str], other_file: str, content: str, is_taken: bool
+) -> None:
     path = order.parent / other_file
     path.parent.mkdir(exist_ok=True)
     path.write_text(content)
