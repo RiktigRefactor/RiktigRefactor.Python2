@@ -5,6 +5,7 @@ from __future__ import annotations
 import codecs
 from dataclasses import dataclass
 from functools import cached_property
+from typing import Any
 
 from riktigrefactor_py2.interpreter import Python27
 from riktigrefactor_py2.protocol import Position, RefusalError, RequestMistakeError, TextEdit
@@ -23,7 +24,7 @@ class Token:
 class SourceFile:
     """Offsets count characters of `text`, which leaves out a byte order mark."""
 
-    def __init__(self, data: bytes, report: dict):
+    def __init__(self, data: bytes, report: dict[str, Any]):
         if "error" in report:
             error = report["error"]
             raise RefusalError(error["code"], error["message"], Position(error["line"], 1))

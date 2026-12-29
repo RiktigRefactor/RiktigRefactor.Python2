@@ -59,7 +59,7 @@ class Case:
                 return path, file, selection
         raise AssertionError("the input has no selection marker")
 
-    def run(self, edited: bytes | None = None) -> subprocess.CompletedProcess:
+    def run(self, edited: bytes | None = None) -> subprocess.CompletedProcess[bytes]:
         if edited is not None:
             self.path.write_bytes(edited)
         command = [self.python27.path, "-E", "-s", "-B", "main.py"]
@@ -101,7 +101,7 @@ class Case:
         return self.file.with_edits(extract_variable(self.file, *self.selection, new_name, workspace, self.python27))
 
 
-def cases_of(refactoring: str) -> list:
+def cases_of(refactoring: str) -> list[pytest.ParameterSet]:
     directories = sorted(path.parent for path in (CASES / refactoring).rglob("case.json"))
     return [pytest.param(path, id=path.relative_to(CASES / refactoring).as_posix()) for path in directories]
 

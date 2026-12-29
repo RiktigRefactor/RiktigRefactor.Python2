@@ -265,9 +265,9 @@ def random_program(seed: int, prelude: str, python27: Python27) -> SourceFile:
             continue
 
 
-def check_program(seed: int, attempts: int, refactorings: list[str]) -> tuple[Counter, list[str]]:
+def check_program(seed: int, attempts: int, refactorings: list[str]) -> tuple[Counter[str], list[str]]:
     python27 = Python27()
-    counts: Counter = Counter()
+    counts: Counter[str] = Counter()
     file = random_program(seed, PRELUDE, python27)
     results: list[str | None] = []
     for start, end in places(file, random.Random(seed), attempts):
@@ -298,7 +298,7 @@ def main() -> int:
     parser.add_argument("--seed", type=int, default=0, help="the seed of the first program")
     parser.add_argument("--refactoring", choices=REFACTORINGS, action="append", help="only this one; can be repeated")
     options = parser.parse_args()
-    totals: Counter = Counter()
+    totals: Counter[str] = Counter()
     failures: list[str] = []
     seeds = range(options.seed, options.seed + options.programs)
     with ProcessPoolExecutor() as pool:

@@ -29,7 +29,7 @@ def extract(*options: str) -> int:
     return main(["extract-iife", "--file", "order.py", *options])
 
 
-def test_previews_a_diff(order: Path, capsys: pytest.CaptureFixture) -> None:
+def test_previews_a_diff(order: Path, capsys: pytest.CaptureFixture[str]) -> None:
     """
     --- a/order.py
     +++ b/order.py
@@ -43,7 +43,7 @@ def test_previews_a_diff(order: Path, capsys: pytest.CaptureFixture) -> None:
     assert order.read_text() == ORDER
 
 
-def test_extract_variable(order: Path, capsys: pytest.CaptureFixture) -> None:
+def test_extract_variable(order: Path, capsys: pytest.CaptureFixture[str]) -> None:
     """
     --- a/order.py
     +++ b/order.py
@@ -81,7 +81,7 @@ def test_extract_variable(order: Path, capsys: pytest.CaptureFixture) -> None:
     ],
 )
 def test_global_function_assigned_in_another_file(
-    order: Path, capsys: pytest.CaptureFixture, other_file: str, content: str, can_assign: bool
+    order: Path, capsys: pytest.CaptureFixture[str], other_file: str, content: str, can_assign: bool
 ) -> None:
     order.write_text("def show(value):\n    print value\n\n\ndef run(load):\n    show(load())\n")
     (order.parent / other_file).write_text(content)
@@ -96,7 +96,7 @@ def test_apply_writes_the_file(order: Path) -> None:
 
 
 def test_apply_does_not_write_a_file_that_changed_meanwhile(
-    order: Path, capsys: pytest.CaptureFixture, monkeypatch: pytest.MonkeyPatch
+    order: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     def change_the_file(*arguments: Any) -> CommitMessage:
         order.write_text("changed = True\n")
@@ -109,7 +109,7 @@ def test_apply_does_not_write_a_file_that_changed_meanwhile(
     assert "order.py changed while the tool worked" in output.err
 
 
-def test_json_result(order: Path, capsys: pytest.CaptureFixture) -> None:
+def test_json_result(order: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert extract("--range", "2:12-2:23", "--json") == 0
     assert json.loads(capsys.readouterr().out) == {
         "status": "success",
@@ -126,7 +126,7 @@ def test_json_result(order: Path, capsys: pytest.CaptureFixture) -> None:
     }
 
 
-def test_json_refusal(order: Path, capsys: pytest.CaptureFixture) -> None:
+def test_json_refusal(order: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert extract("--range", "2:5-2:11", "--json") == 1
     result = json.loads(capsys.readouterr().out)
     assert result["status"] == "refused"
@@ -146,7 +146,7 @@ def test_json_refusal(order: Path, capsys: pytest.CaptureFixture) -> None:
         ([], "invalid-selection"),
     ],
 )
-def test_selection_pattern(order: Path, capsys: pytest.CaptureFixture, options: list[str], code: str | None) -> None:
+def test_selection_pattern(order: Path, capsys: pytest.CaptureFixture[str], options: list[str], code: str | None) -> None:
     extract("--json", *options)
     result = json.loads(capsys.readouterr().out)
     assert [reason["code"] for reason in result.get("reasons", [])] == ([code] if code else [])
@@ -176,7 +176,7 @@ def test_file_without_a_final_line_break(order: Path) -> None:
         (b"x = 1\ry = 2\r", "unsupported-line-break"),
     ],
 )
-def test_files_that_cannot_be_refactored(order: Path, capsys: pytest.CaptureFixture, content: bytes, code: str) -> None:
+def test_files_that_cannot_be_refactored(order: Path, capsys: pytest.CaptureFixture[str], content: bytes, code: str) -> None:
     order.write_bytes(content)
     assert extract("--range", "1:1-1:2", "--json") in {1, 2}
     assert json.loads(capsys.readouterr().out)["reasons"][0]["code"] == code
@@ -187,7 +187,7 @@ def test_file_outside_the_workspace_is_refused(order: Path) -> None:
 
 
 def test_python_3_is_not_accepted_as_the_interpreter(
-    order: Path, capsys: pytest.CaptureFixture, monkeypatch: pytest.MonkeyPatch
+    order: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv(interpreter.ENVIRONMENT_VARIABLE, sys.executable)
     assert extract("--range", "2:12-2:23", "--json") == 2
@@ -198,7 +198,7 @@ def extract_method(*options: str) -> int:
     return main(["extract-method", "--file", "order.py", "--range", "2:12-2:23", *options])
 
 
-def test_extract_method_previews_a_diff(order: Path, capsys: pytest.CaptureFixture) -> None:
+def test_extract_method_previews_a_diff(order: Path, capsys: pytest.CaptureFixture[str]) -> None:
     """
     --- a/order.py
     +++ b/order.py
@@ -214,7 +214,7 @@ def test_extract_method_previews_a_diff(order: Path, capsys: pytest.CaptureFixtu
     verify(capsys.readouterr().out, options=Options().inline())
 
 
-def test_extract_method_lists_both_edits(order: Path, capsys: pytest.CaptureFixture) -> None:
+def test_extract_method_lists_both_edits(order: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert extract_method("--new-name", "multiplied", "--json") == 0
     edits = json.loads(capsys.readouterr().out)["edits"]
     assert [edit["start"]["line"] for edit in edits] == [1, 2]
@@ -238,7 +238,9 @@ def test_extract_method_lists_both_edits(order: Path, capsys: pytest.CaptureFixt
         (".venv/shop.py", "multiplied\n", False),
     ],
 )
-def test_name_in_another_file(order: Path, capsys: pytest.CaptureFixture, other_file: str, content: str, is_taken: bool) -> None:
+def test_name_in_another_file(
+    order: Path, capsys: pytest.CaptureFixture[str], other_file: str, content: str, is_taken: bool
+) -> None:
     path = order.parent / other_file
     path.parent.mkdir(exist_ok=True)
     path.write_text(content)
@@ -248,7 +250,7 @@ def test_name_in_another_file(order: Path, capsys: pytest.CaptureFixture, other_
 
 
 @pytest.mark.parametrize("name", ["2x", "a b", "with", "", "caf\u00e9"])
-def test_invalid_function_name(order: Path, capsys: pytest.CaptureFixture, name: str) -> None:
+def test_invalid_function_name(order: Path, capsys: pytest.CaptureFixture[str], name: str) -> None:
     assert extract_method("--new-name", name, "--json") == 1
     assert json.loads(capsys.readouterr().out)["reasons"][0]["code"] == "invalid-function-name"
 
@@ -256,6 +258,6 @@ def test_invalid_function_name(order: Path, capsys: pytest.CaptureFixture, name:
 @pytest.mark.parametrize(
     "name", ["__len__", "__x", "_Order__x", "test_total", "_test", "setUpModule", "tearDown", "pytest_configure"]
 )
-def test_function_name_with_a_role(order: Path, capsys: pytest.CaptureFixture, name: str) -> None:
+def test_function_name_with_a_role(order: Path, capsys: pytest.CaptureFixture[str], name: str) -> None:
     assert extract_method("--new-name", name, "--json") == 1
     assert json.loads(capsys.readouterr().out)["reasons"][0]["code"] == "function-name-has-a-role"

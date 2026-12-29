@@ -34,16 +34,19 @@ def workspace(tmp_path: Path) -> Path:
     return root
 
 
-def modern(request_id: int | str, method: str, version: str = "2026-07-28", **params: Any) -> dict:
+def modern(request_id: int | str, method: str, version: str = "2026-07-28", **params: Any) -> dict[str, Any]:
     meta = {"io.modelcontextprotocol/protocolVersion": version, "io.modelcontextprotocol/clientCapabilities": {}}
     return {"jsonrpc": "2.0", "id": request_id, "method": method, "params": {**params, "_meta": meta}}
 
 
-def call(tool: str, arguments: dict, request_id: int = 1) -> dict:
+def call(tool: str, arguments: dict[str, object], request_id: int = 1) -> dict[str, Any]:
     return modern(request_id, "tools/call", name=tool, arguments=arguments)
 
 
-def speak(*messages: dict | str, command: tuple[str | Path, ...] = (sys.executable, "-m", "riktigrefactor_py2")) -> list[dict]:
+def speak(
+    *messages: dict[str, object] | str,
+    command: tuple[str | Path, ...] = (sys.executable, "-m", "riktigrefactor_py2"),
+) -> list[dict[str, Any]]:
     """Starts the server, sends every message, and ends its input; a `str` is sent as it is."""
     lines = [message if isinstance(message, str) else json.dumps(message) for message in messages]
     environment = dict(os.environ, PYTHONPATH=str(ROOT / "tool" / "src"))
@@ -53,7 +56,7 @@ def speak(*messages: dict | str, command: tuple[str | Path, ...] = (sys.executab
     return [json.loads(line) for line in completed.stdout.splitlines()]
 
 
-def arguments_for(directory: Path, **changes: Any) -> dict:
+def arguments_for(directory: Path, **changes: Any) -> dict[str, object]:
     """Of `extract_variable`."""
     return {
         "workspace": str(directory),
@@ -62,16 +65,16 @@ def arguments_for(directory: Path, **changes: Any) -> dict:
     } | changes
 
 
-def extract_variable(directory: Path, **changes: Any) -> dict:
+def extract_variable(directory: Path, **changes: Any) -> dict[str, Any]:
     return mcp_tools.call_tool("extract_variable", arguments_for(directory, **changes), None)
 
 
-def codes_of(result: dict) -> list[str]:
+def codes_of(result: dict[str, Any]) -> list[str]:
     assert result["isError"] is True
     return [reason["code"] for reason in result["structuredContent"]["reasons"]]
 
 
-def assert_is_a_mistake(result: dict, said: str) -> None:
+def assert_is_a_mistake(result: dict[str, Any], said: str) -> None:
     assert result["isError"] is True
     assert said in result["content"][0]["text"]
     assert "structuredContent" not in result
@@ -150,7 +153,7 @@ def test_the_definition_of_extract_method() -> None:
     verify(json.dumps(tool, indent=2).replace(SELECTION_PATTERN, "SELECTION_PATTERN"))
 
 
-def objects_in(schema: dict) -> Iterator[dict]:
+def objects_in(schema: dict[str, Any]) -> Iterator[dict[str, Any]]:
     if schema["type"] == "object":
         yield schema
         for inner in schema["properties"].values():
@@ -179,7 +182,7 @@ def test_preview_gives_the_edits_and_the_commit_message_and_writes_nothing(works
 
 @pytest.mark.parametrize("tool", REFACTORING_TOOLS)
 def test_every_refactoring_gives_the_result_of_the_command_line(
-    workspace: Path, capsys: pytest.CaptureFixture, tool: str
+    workspace: Path, capsys: pytest.CaptureFixture[str], tool: str
 ) -> None:
     new_name = {} if tool == "extract_iife" else {"newName": "subtotal"}
     arguments = arguments_for(workspace, options=new_name | {"experimental": True})
@@ -218,7 +221,7 @@ RANGE = {"start": {"line": 2, "column": 12}, "end": {"line": 2, "column": 23}}
         ({"selectionPattern": r"qty \* price", **RANGE}, "selection-pattern-mismatch"),
     ],
 )
-def test_a_wrong_location_is_refused(workspace: Path, location: dict, code: str) -> None:
+def test_a_wrong_location_is_refused(workspace: Path, location: dict[str, object], code: str) -> None:
     assert codes_of(extract_variable(workspace, location={"file": "order.py", **location})) == [code]
 
 
@@ -262,7 +265,7 @@ def test_markers_in_the_file_are_not_read(workspace: Path) -> None:
         ({"location": {"file": "order\0.py", "selectionPattern": "(x)"}}, "has a NUL character"),
     ],
 )
-def test_a_mistake_in_the_request_says_what_to_correct(workspace: Path, changes: dict, said: str) -> None:
+def test_a_mistake_in_the_request_says_what_to_correct(workspace: Path, changes: dict[str, Any], said: str) -> None:
     (workspace.parent / "outside.py").write_bytes(ORDER)
     assert_is_a_mistake(extract_variable(workspace, **changes), said)
 

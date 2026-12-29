@@ -162,7 +162,7 @@ def extract_iife(workspace: Path, *options: str) -> int:
     return main(["extract-iife", "--workspace", str(workspace), "--file", "order.py", "--selection-pattern", pattern, *options])
 
 
-def test_the_command_line_prints_the_message_after_the_diff(workspace: Path, capsys: pytest.CaptureFixture) -> None:
+def test_the_command_line_prints_the_message_after_the_diff(workspace: Path, capsys: pytest.CaptureFixture[str]) -> None:
     """
     --- a/order.py
     +++ b/order.py
@@ -187,7 +187,7 @@ def test_the_command_line_prints_the_message_after_the_diff(workspace: Path, cap
     verify("\n".join(line.rstrip() for line in printed.splitlines()), options=Options().inline())
 
 
-def test_the_json_result_has_the_message_only_on_request(workspace: Path, capsys: pytest.CaptureFixture) -> None:
+def test_the_json_result_has_the_message_only_on_request(workspace: Path, capsys: pytest.CaptureFixture[str]) -> None:
     extract_iife(workspace, "--json")
     without = json.loads(capsys.readouterr().out)
     extract_iife(workspace, "--json", "--commit-message")

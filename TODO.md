@@ -23,7 +23,7 @@
 - `--commit`, `verify-commit`, `report-issue` (then name it in the MCP server's text for a crash), and opt-in telemetry.
 - Ship riktig-py2 [standalone](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/correctness-and-refusal-principles.md#standalone): an executable with an embedded interpreter, which asks the project's own Python for what depends on its version.
 - Check that a Dependabot pull request merges by itself.
-- Fix the findings of `mypy --strict` on the own Python 3 code (157):
+- Fix the findings of `mypy --strict` on the own Python 3 code (122):
   - 98 use a value that may be `None`, without a check that mypy can follow;
-  - 38 have an annotation without type arguments, which Add Type Annotation refuses (`already-annotated`);
+  - 3 in `tests/test_refusal_codes.py` have an annotation without type arguments, where Change Type Annotation of riktig-py refuses to give them (`old-type-not-certain`), because `pytest.CaptureFixture` is not from the standard library;
   - 21 others: 6 return `Any`, 4 pass arguments on as `object`, 4 use a selection without narrowing its class, 3 use an `object` as a collection, 2 cannot infer a lambda, 1 calls one, and 1 reconfigures `sys.stdout`.
