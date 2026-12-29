@@ -34,7 +34,7 @@ def workspace(tmp_path: Path) -> Path:
     return root
 
 
-def modern(request_id: int | str, method: str, version: str = "2026-07-28", **params: Any) -> dict:
+def modern(request_id: int | str, method: str, version: str = "2026-07-28", **params: Any) -> dict[str, Any]:
     meta = {"io.modelcontextprotocol/protocolVersion": version, "io.modelcontextprotocol/clientCapabilities": {}}
     return {"jsonrpc": "2.0", "id": request_id, "method": method, "params": {**params, "_meta": meta}}
 
