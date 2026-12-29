@@ -153,7 +153,7 @@ def test_the_definition_of_extract_method() -> None:
     verify(json.dumps(tool, indent=2).replace(SELECTION_PATTERN, "SELECTION_PATTERN"))
 
 
-def objects_in(schema: dict) -> Iterator[dict]:
+def objects_in(schema: dict[str, Any]) -> Iterator[dict[str, Any]]:
     if schema["type"] == "object":
         yield schema
         for inner in schema["properties"].values():
