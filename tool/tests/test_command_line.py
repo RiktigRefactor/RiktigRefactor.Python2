@@ -109,7 +109,7 @@ def test_apply_does_not_write_a_file_that_changed_meanwhile(
     assert "order.py changed while the tool worked" in output.err
 
 
-def test_json_result(order: Path, capsys: pytest.CaptureFixture) -> None:
+def test_json_result(order: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert extract("--range", "2:12-2:23", "--json") == 0
     assert json.loads(capsys.readouterr().out) == {
         "status": "success",
