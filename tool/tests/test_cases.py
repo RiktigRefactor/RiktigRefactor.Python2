@@ -59,7 +59,7 @@ class Case:
                 return path, file, selection
         raise AssertionError("the input has no selection marker")
 
-    def run(self, edited: bytes | None = None) -> subprocess.CompletedProcess:
+    def run(self, edited: bytes | None = None) -> subprocess.CompletedProcess[bytes]:
         if edited is not None:
             self.path.write_bytes(edited)
         command = [self.python27.path, "-E", "-s", "-B", "main.py"]
