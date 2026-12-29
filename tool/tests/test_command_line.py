@@ -126,7 +126,7 @@ def test_json_result(order: Path, capsys: pytest.CaptureFixture[str]) -> None:
     }
 
 
-def test_json_refusal(order: Path, capsys: pytest.CaptureFixture) -> None:
+def test_json_refusal(order: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert extract("--range", "2:5-2:11", "--json") == 1
     result = json.loads(capsys.readouterr().out)
     assert result["status"] == "refused"
