@@ -43,7 +43,10 @@ def call(tool: str, arguments: dict, request_id: int = 1) -> dict:
     return modern(request_id, "tools/call", name=tool, arguments=arguments)
 
 
-def speak(*messages: dict | str, command: tuple[str | Path, ...] = (sys.executable, "-m", "riktigrefactor_py2")) -> list[dict]:
+def speak(
+    *messages: dict | str,
+    command: tuple[str | Path, ...] = (sys.executable, "-m", "riktigrefactor_py2"),
+) -> list[dict]:
     """Starts the server, sends every message, and ends its input; a `str` is sent as it is."""
     lines = [message if isinstance(message, str) else json.dumps(message) for message in messages]
     environment = dict(os.environ, PYTHONPATH=str(ROOT / "tool" / "src"))
