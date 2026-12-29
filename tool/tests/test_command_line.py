@@ -187,7 +187,7 @@ def test_file_outside_the_workspace_is_refused(order: Path) -> None:
 
 
 def test_python_3_is_not_accepted_as_the_interpreter(
-    order: Path, capsys: pytest.CaptureFixture, monkeypatch: pytest.MonkeyPatch
+    order: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv(interpreter.ENVIRONMENT_VARIABLE, sys.executable)
     assert extract("--range", "2:12-2:23", "--json") == 2
