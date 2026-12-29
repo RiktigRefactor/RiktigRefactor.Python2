@@ -81,7 +81,7 @@ def test_extract_variable(order: Path, capsys: pytest.CaptureFixture[str]) -> No
     ],
 )
 def test_global_function_assigned_in_another_file(
-    order: Path, capsys: pytest.CaptureFixture, other_file: str, content: str, can_assign: bool
+    order: Path, capsys: pytest.CaptureFixture[str], other_file: str, content: str, can_assign: bool
 ) -> None:
     order.write_text("def show(value):\n    print value\n\n\ndef run(load):\n    show(load())\n")
     (order.parent / other_file).write_text(content)
