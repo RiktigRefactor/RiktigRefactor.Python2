@@ -24,7 +24,7 @@ class Token:
 class SourceFile:
     """Offsets count characters of `text`, which leaves out a byte order mark."""
 
-    def __init__(self, data: bytes, report: dict):
+    def __init__(self, data: bytes, report: dict[str, Any]):
         if "error" in report:
             error = report["error"]
             raise RefusalError(error["code"], error["message"], Position(error["line"], 1))
