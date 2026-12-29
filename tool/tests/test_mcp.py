@@ -265,7 +265,7 @@ def test_markers_in_the_file_are_not_read(workspace: Path) -> None:
         ({"location": {"file": "order\0.py", "selectionPattern": "(x)"}}, "has a NUL character"),
     ],
 )
-def test_a_mistake_in_the_request_says_what_to_correct(workspace: Path, changes: dict, said: str) -> None:
+def test_a_mistake_in_the_request_says_what_to_correct(workspace: Path, changes: dict[str, Any], said: str) -> None:
     (workspace.parent / "outside.py").write_bytes(ORDER)
     assert_is_a_mistake(extract_variable(workspace, **changes), said)
 
