@@ -176,7 +176,7 @@ def test_file_without_a_final_line_break(order: Path) -> None:
         (b"x = 1\ry = 2\r", "unsupported-line-break"),
     ],
 )
-def test_files_that_cannot_be_refactored(order: Path, capsys: pytest.CaptureFixture, content: bytes, code: str) -> None:
+def test_files_that_cannot_be_refactored(order: Path, capsys: pytest.CaptureFixture[str], content: bytes, code: str) -> None:
     order.write_bytes(content)
     assert extract("--range", "1:1-1:2", "--json") in {1, 2}
     assert json.loads(capsys.readouterr().out)["reasons"][0]["code"] == code
