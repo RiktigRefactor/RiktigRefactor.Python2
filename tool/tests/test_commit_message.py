@@ -162,7 +162,7 @@ def extract_iife(workspace: Path, *options: str) -> int:
     return main(["extract-iife", "--workspace", str(workspace), "--file", "order.py", "--selection-pattern", pattern, *options])
 
 
-def test_the_command_line_prints_the_message_after_the_diff(workspace: Path, capsys: pytest.CaptureFixture) -> None:
+def test_the_command_line_prints_the_message_after_the_diff(workspace: Path, capsys: pytest.CaptureFixture[str]) -> None:
     """
     --- a/order.py
     +++ b/order.py
