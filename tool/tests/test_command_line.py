@@ -43,7 +43,7 @@ def test_previews_a_diff(order: Path, capsys: pytest.CaptureFixture[str]) -> Non
     assert order.read_text() == ORDER
 
 
-def test_extract_variable(order: Path, capsys: pytest.CaptureFixture) -> None:
+def test_extract_variable(order: Path, capsys: pytest.CaptureFixture[str]) -> None:
     """
     --- a/order.py
     +++ b/order.py
