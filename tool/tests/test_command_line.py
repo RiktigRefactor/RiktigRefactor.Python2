@@ -256,6 +256,6 @@ def test_invalid_function_name(order: Path, capsys: pytest.CaptureFixture[str], 
 @pytest.mark.parametrize(
     "name", ["__len__", "__x", "_Order__x", "test_total", "_test", "setUpModule", "tearDown", "pytest_configure"]
 )
-def test_function_name_with_a_role(order: Path, capsys: pytest.CaptureFixture, name: str) -> None:
+def test_function_name_with_a_role(order: Path, capsys: pytest.CaptureFixture[str], name: str) -> None:
     assert extract_method("--new-name", name, "--json") == 1
     assert json.loads(capsys.readouterr().out)["reasons"][0]["code"] == "function-name-has-a-role"
