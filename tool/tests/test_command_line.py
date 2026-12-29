@@ -96,7 +96,7 @@ def test_apply_writes_the_file(order: Path) -> None:
 
 
 def test_apply_does_not_write_a_file_that_changed_meanwhile(
-    order: Path, capsys: pytest.CaptureFixture, monkeypatch: pytest.MonkeyPatch
+    order: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     def change_the_file(*arguments: Any) -> CommitMessage:
         order.write_text("changed = True\n")
