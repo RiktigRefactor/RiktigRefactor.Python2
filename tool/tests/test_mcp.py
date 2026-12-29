@@ -65,7 +65,7 @@ def arguments_for(directory: Path, **changes: Any) -> dict[str, object]:
     } | changes
 
 
-def extract_variable(directory: Path, **changes: Any) -> dict:
+def extract_variable(directory: Path, **changes: Any) -> dict[str, Any]:
     return mcp_tools.call_tool("extract_variable", arguments_for(directory, **changes), None)
 
 
