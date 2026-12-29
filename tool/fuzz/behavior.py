@@ -267,7 +267,7 @@ def random_program(seed: int, prelude: str, python27: Python27) -> SourceFile:
 
 def check_program(seed: int, attempts: int, refactorings: list[str]) -> tuple[Counter, list[str]]:
     python27 = Python27()
-    counts: Counter = Counter()
+    counts: Counter[str] = Counter()
     file = random_program(seed, PRELUDE, python27)
     results: list[str | None] = []
     for start, end in places(file, random.Random(seed), attempts):
