@@ -132,7 +132,7 @@ def _report_refusal(refusal: RefusalError, request: Request, as_json: bool) -> i
     return 2 if refusal.code in CODES_OF_ERRORS else 1
 
 
-def _print_json(result: dict) -> None:
+def _print_json(result: dict[str, object]) -> None:
     print(json.dumps(result, indent=2))
 
 
